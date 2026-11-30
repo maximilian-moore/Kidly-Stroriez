@@ -26,13 +26,15 @@ Requirement IDs (FR/SR/NFR) refer to `docs/REQUIREMENTS.md`.
 | BL-021 | NVIDIA provider: reasoning level per call, stream plans (small fix) | NFR-01 | High | S | implementation (merged, waiting for user check) | - |
 | BL-018 | Share library stories via link (add to recipient's library) | FR-54 | Medium | M | idea | BL-004 |
 | BL-019 | Optional parallel pre-generation of all story choice continuations | NFR-01, NFR-08, FR-23, FR-26 | High | M | draft | - |
+| BL-022 | Self-hosted beta-interest landing page (`/`), GDPR `/privacy` & `/imprint`, local beta sign-ups, and `/app` story route | NFR-03, NFR-04, NFR-06 | High | M | draft | - |
 
 ## Next up
-1. BL-002 - deploy for the demo (now unblocked; handled by teammate)
-2. BL-019 - optional parallel pre-generation of all story choice continuations (Max, `draft`)
-3. BL-016 - server-side signing of plan/options (next unblocked item for Max after `BL-019`)
-4. BL-004 - story library (asked for by the team after the demo; blocked by BL-003)
-5. BL-013 - wording-independent offline safety check (Samy, after BL-009)
+1. BL-022 - self-hosted beta-interest landing page (`/`), GDPR `/privacy` & `/imprint`, local beta sign-ups, and `/app` story route (Max, `draft`)
+2. BL-002 - deploy for the demo (now unblocked; handled by teammate)
+3. BL-019 - optional parallel pre-generation of all story choice continuations (Max, `draft`)
+4. BL-016 - server-side signing of plan/options (next unblocked item for Max after `BL-019`)
+5. BL-004 - story library (asked for by the team after the demo; blocked by BL-003)
+6. BL-013 - wording-independent offline safety check (Samy, after BL-009)
 
 ## Known issues
 - KI-001 (BL-001): NVIDIA live AI path verified locally on localhost (BL-012); Anthropic Claude live path remains untested with a real key (only unit-tested with a fake client).
