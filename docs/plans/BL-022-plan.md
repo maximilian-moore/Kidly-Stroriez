@@ -18,30 +18,36 @@ Keep the existing plain-HTML/CSS/JS + Express 5 architecture (ADR-005):
    switching its asset links to root-relative paths (`/style.css`, `/safety.js`,
    `/fallback.js`, `/app.js`) and adding subtle navigation links to `/`, `/privacy`,
    and `/imprint`.
-3. Create `public/index.html` and `public/landing.js` for the bedtime-themed landing
-   page and accessible GDPR beta sign-up form with exact copy from `BL-022.md` §6.1.
+3. Render `/` via `renderLandingPage({ landingOnly })` in `src/pages.js` paired with
+   `public/landing.js` for the bedtime-themed landing page and accessible GDPR beta
+   sign-up form with exact copy from `BL-022.md` §6.1 (omitting `/app` links when
+   `landingOnly` is `true`).
 4. Add `src/beta-signup.js` for strict validation, honeypot filtering, serialized
    deduplication, and append-only JSONL persistence in `<DATA_DIR>/beta-signups.jsonl`.
-5. Add `src/pages.js` to server-render `/privacy` and `/imprint` with HTML-escaped
-   `CONTACT_EMAIL` and `CONTACT_PHONE` environment defaults.
-6. Wire the new routes, Express JSON syntax error handler (returning JSON `400`),
+5. Add `renderPrivacyPage` and `renderImprintPage` in `src/pages.js` to server-render
+   `/privacy` and `/imprint` with HTML-escaped `CONTACT_EMAIL` and `CONTACT_PHONE`
+   environment defaults (and omitting `/app` links when `landingOnly` is `true`).
+6. Wire the new routes (`GET /`, `GET /api/health`, `GET /privacy`, `GET /imprint`,
+   `POST /api/beta-signup`), optional `PUBLIC_LANDING_ONLY` / `landingOnly` gating
+   (blocking `/app`, `/app/`, `/app.html`, `/api/config`, `/api/plan`, `/api/story`
+   with `404` when enabled), Express JSON syntax error handler (returning JSON `400`),
    and security/privacy headers (`CSP`, `X-Content-Type-Options`, `Referrer-Policy`)
-   into `src/app.js` without changing `/api/config`, `/api/plan`, or `/api/story`.
+   into `src/app.js` without changing `/api/config`, `/api/plan`, or `/api/story`
+   when `landingOnly` is `false`.
 
 ## Files
 - `public/fonts/nunito-latin-400.woff2`, `public/fonts/nunito-latin-ext-400.woff2`,
   `public/fonts/nunito-latin-700.woff2`, `public/fonts/nunito-latin-ext-700.woff2`,
   `public/fonts/nunito-latin-800.woff2`, `public/fonts/nunito-latin-ext-800.woff2`,
   `public/fonts/OFL.txt` - new - self-hosted Nunito font files and SIL OFL 1.1 license
-- `public/app.html` - new (moved from `public/index.html`) - interactive story app with root-relative asset paths and Home/Privacy/Imprint links
-- `public/index.html` - replaced - calm bedtime landing page and GDPR beta sign-up form
+- `public/app.html` - new (moved from `public/index.html`) - interactive story app with root-relative asset paths and Home/Privacy/Imprint links (`public/index.html` removed since `GET /` is server-rendered by `src/pages.js`)
 - `public/landing.js` - new - client-side form submission, inline validation, loading/success/error states
 - `public/style.css` - modified - `@font-face` declarations for self-hosted Nunito (`latin` + `latin-ext` `unicode-range`) plus landing page, form, honeypot (`.hp-field`), legal page, and footer styles
 - `src/beta-signup.js` - new - exports `BETA_SUCCESS_MESSAGE`, `CONSENT_VERSION`, `validateBetaSignup(body)`, `createBetaSignupStore({ dataDir })`
-- `src/pages.js` - new - exports `escapeHtml(str)`, `renderPrivacyPage({ contactEmail, contactPhone })`, `renderImprintPage({ contactEmail, contactPhone })`
-- `src/app.js` - modified - security/privacy headers, JSON syntax error handler, `express.static(publicDir, { index: false })`, `GET /`, `GET /app`, `GET /app/`, `GET /privacy`, `GET /privacy/`, `GET /imprint`, `GET /imprint/`, `POST /api/beta-signup` with dedicated rate limit
-- `test/beta-signup.test.js` - new - automated tests `BL-022-T01` through `BL-022-T14`
-- `.env.example` - modified - document optional `DATA_DIR`, `CONTACT_EMAIL`, `CONTACT_PHONE`
+- `src/pages.js` - new - exports `escapeHtml(str)`, `renderLandingPage({ landingOnly })`, `renderPrivacyPage({ contactEmail, contactPhone, landingOnly })`, `renderImprintPage({ contactEmail, contactPhone, landingOnly })`
+- `src/app.js` - modified - security/privacy headers, JSON syntax error handler, `express.static(publicDir, { index: false })`, `GET /`, `GET /api/health`, `GET /app`, `GET /app/`, `GET /privacy`, `GET /privacy/`, `GET /imprint`, `GET /imprint/`, `POST /api/beta-signup` with dedicated rate limit, and `PUBLIC_LANDING_ONLY` / `landingOnly` gating
+- `test/beta-signup.test.js` - new - automated tests `BL-022-T01` through `BL-022-T15`
+- `.env.example` - modified - document optional `DATA_DIR`, `CONTACT_EMAIL`, `CONTACT_PHONE`, `PUBLIC_LANDING_ONLY`
 - `architecture.md`, `docs/SETUP.md`, `backlog.md`, `project-status.md`, `learnings.md` - modified - docs and status updates
 
 ## Module contracts
@@ -57,13 +63,15 @@ Keep the existing plain-HTML/CSS/JS + Express 5 architecture (ADR-005):
     - Uses an in-process promise chain to serialize read-check-append, ensures `dataDir` with mode `0o700`, writes UTF-8 JSONL with mode `0o600`, skips duplicate emails, and ignores blank/corrupted lines when scanning.
 - `src/pages.js`:
   - `escapeHtml(value)` -> escapes `&`, `<`, `>`, `"`, `'`
-  - `renderPrivacyPage({ contactEmail, contactPhone })` -> complete HTML document string
-  - `renderImprintPage({ contactEmail, contactPhone })` -> complete HTML document string
+  - `renderLandingPage({ landingOnly })` -> complete HTML document string
+  - `renderPrivacyPage({ contactEmail, contactPhone, landingOnly })` -> complete HTML document string
+  - `renderImprintPage({ contactEmail, contactPhone, landingOnly })` -> complete HTML document string
 - `src/app.js`:
-  - `createApp({ client, provider, env = process.env, limit, signupLimit, dataDir } = {})`
+  - `createApp({ client, provider, env = process.env, limit, signupLimit, dataDir, landingOnly } = {})`
   - Resolves `dataDir` from explicit option -> `envStr(env?.DATA_DIR)` -> `path.join(repoRoot, "data")`; relative paths from either `dataDir` or `env.DATA_DIR` are resolved against `repoRoot` (`path.resolve(repoRoot, raw)`).
   - Resolves `contactEmail` from `envStr(env?.CONTACT_EMAIL) || "hello@bravepocket.com"`.
   - Resolves `contactPhone` from `envStr(env?.CONTACT_PHONE) || "+49 15679 572869"`.
+  - Resolves `isLandingOnly` from explicit boolean `landingOnly` -> `envStr(env?.PUBLIC_LANDING_ONLY).toLowerCase() === "true"`.
   - Applies `signupLimit` (default `{ windowMs: 10 * 60 * 1000, max: 10 }`) to `POST /api/beta-signup`.
 
 ## New dependencies
@@ -85,7 +93,7 @@ None. Uses Node 20+ built-in `node:fs/promises`, `node:path`, and existing `expr
 - `BL-022-T01`..`T03`: landing page content/headers, zero external font/CDN references, 6 WOFF2 files + `OFL.txt`, `/app` & `/app/` routing and existing story API compatibility.
 - `BL-022-T04`..`T06`: `/privacy` and `/imprint` required GDPR/Impressum details, env overrides, and XSS escaping.
 - `BL-022-T07`..`T13`: valid sign-up persistence, optional first name, strict validation + malformed JSON 400, duplicate anti-enumeration (including concurrent requests), honeypot silent drop, rate limiting, and unwritable `DATA_DIR` handling.
-- `BL-022-T14`: all 6 self-hosted Nunito WOFF2 files served with `200`.
+- `BL-022-T14`..`T15`: all 6 self-hosted Nunito WOFF2 files served with `200`; `PUBLIC_LANDING_ONLY` / `landingOnly: true` mode serves `/`, `/privacy`, `/imprint`, `/api/health`, `POST /api/beta-signup` without `/app` links and returns `404` for `/app`, `/app/`, `/app.html`, `/api/config`, `/api/plan`, `/api/story`.
 
 ## Human acceptance test
 See `docs/requirements/BL-022.md` section 10.
@@ -109,4 +117,4 @@ See `docs/requirements/BL-022.md` section 10.
 - Changes to AI prompts, safety filters, or story streaming.
 
 ---
-Approved by user: [ ] (pending Checkpoint 1 approval)
+Approved by user: [x] on 2026-11-30 (with PUBLIC_LANDING_ONLY mode for bravepocket.com)
