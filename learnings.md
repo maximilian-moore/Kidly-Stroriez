@@ -22,6 +22,10 @@ turn belongs in AGENTS.md instead. No secrets or personal data.
 ## Build
 - `src/app.js` reads settings when it is imported, so `src/server.js` loads `.env` first
   and imports the app afterwards (dynamic import); keep that order. (2026-11-20)
+- Block `GET /app.html` before `express.static` when the story app must stay hidden;
+  a later route cannot stop the static file. (2026-11-30)
+- Copy Nunito from `@fontsource/nunito` after checking `dist.integrity`, then delete
+  the tarball. Do not add the package to `package.json`. (2026-11-30)
 
 ## Testing
 - Keep a held-out set when tuning a phrase list or prompt: the safety regex scored

@@ -6,9 +6,13 @@ import Anthropic from "@anthropic-ai/sdk";
 import { HEROES, SYSTEM_PROMPT, planPrompt, partPrompt } from "./prompts.js";
 import { MarkerSplitter, parsePartTail, parsePlan } from "./parse.js";
 import { createNvidiaProvider } from "./nvidia.js";
+import { BETA_SUCCESS_MESSAGE, CONSENT_VERSION, createBetaSignupStore, validateBetaSignup } from "./beta-signup.js";
+import { renderImprintPage, renderLandingPage, renderPrivacyPage } from "./pages.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const publicDir = path.join(here, "..", "public");
+const repoRoot = path.join(here, "..");
+const publicDir = path.join(repoRoot, "public");
+const CSP = "default-src 'self'; font-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'";
 
 const MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-5";
 const EFFORT = process.env.CLAUDE_EFFORT || "low";
@@ -34,7 +38,7 @@ function validSignature(plan, notes, sig) {
 }
 
 // Small in-memory rate limit per visitor, so a public demo URL cannot run up cost.
-function rateLimit({ windowMs = 10 * 60 * 1000, max = 40 } = {}) {
+function rateLimit({ windowMs = 10 * 60 * 1000, max = 40, message = "Too many stories for now. Try again in a few minutes." } = {}) {
   const hits = new Map();
   return (req, res, next) => {
     const now = Date.now();
@@ -46,7 +50,7 @@ function rateLimit({ windowMs = 10 * 60 * 1000, max = 40 } = {}) {
       return next();
     }
     entry.count += 1;
-    if (entry.count > max) return res.status(429).json({ error: "Too many stories for now. Try again in a few minutes." });
+    if (entry.count > max) return res.status(429).json({ error: message });
     return next();
   };
 }
@@ -191,117 +195,175 @@ function watchDisconnect(res) {
   };
 }
 
-export function createApp({ client, provider, env = process.env, limit } = {}) {
+export function createApp({ client, provider, env = process.env, limit, signupLimit, dataDir, landingOnly } = {}) {
   let activeProvider = null;
   if (provider !== undefined) activeProvider = provider;
   else if (client !== undefined) activeProvider = client ? createAnthropicProvider(client) : null;
   else activeProvider = resolveProvider(env).provider;
 
+  const isLandingOnly = typeof landingOnly === "boolean"
+    ? landingOnly
+    : envStr(env?.PUBLIC_LANDING_ONLY).toLowerCase() === "true";
+  const contactEmail = envStr(env?.CONTACT_EMAIL) || "hello@bravepocket.com";
+  const contactPhone = envStr(env?.CONTACT_PHONE) || "+49 15679 572869";
+  const rawDataDir = (typeof dataDir === "string" && dataDir.trim())
+    ? dataDir.trim()
+    : (envStr(env?.DATA_DIR) || path.join(repoRoot, "data"));
+  const signups = createBetaSignupStore({ dataDir: path.resolve(repoRoot, rawDataDir) });
+
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", 1);
-  app.use(express.json({ limit: "32kb" }));
-  app.use(express.static(publicDir));
-
-  app.use("/api/plan", rateLimit(limit));
-  app.use("/api/story", rateLimit(limit && { ...limit, max: limit.max * 3 }));
-
-  app.get("/api/config", (_req, res) => res.json({ live: Boolean(activeProvider) }));
-
-  // Step 3/4: propose (or revise) the story plan. Nothing is written yet (FR-13).
-  app.post("/api/plan", async (req, res) => {
-    const { value, error } = readNotes(req.body);
-    if (error) return res.status(400).json({ error });
-    if (!activeProvider) return res.status(503).json({ error: "offline" });
-
-    const previousPlan = readPlan(req.body.previousPlan);
-    const changeRequest = text(req.body.changeRequest, 400);
-    const watcher = watchDisconnect(res);
-    try {
-      const reply = await activeProvider.plan({
-        system: SYSTEM_PROMPT,
-        user: planPrompt({ ...value, previousPlan, changeRequest }),
-        signal: watcher.signal,
-      });
-      if (watcher.isClosed()) return;
-      if (reply.refused) return res.json({ safe: false, message: REFUSAL_MESSAGE });
-      const plan = parsePlan(reply.text);
-      if (plan.safe === false) return res.json(plan);
-      return res.json({ ...plan, sig: signPlan(plan, value) });
-    } catch (err) {
-      if (watcher.isClosed()) return;
-      console.error("plan failed:", err?.status ?? "", err?.message);
-      return res.status(502).json({ error: "The story helper is not available right now." });
-    } finally {
-      watcher.cleanup();
-    }
+  app.use((_req, res, next) => {
+    res.setHeader("Content-Security-Policy", CSP);
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    next();
   });
+  app.use(express.json({ limit: "32kb", strict: false }));
+  app.use((err, _req, res, next) => {
+    if (err?.type === "entity.parse.failed") return res.status(400).json({ error: "Invalid JSON request body." });
+    return next(err);
+  });
+  if (isLandingOnly) {
+    app.get("/style.css", (_req, res) => { res.sendFile("style.css", { root: publicDir }); });
+    app.get("/landing.js", (_req, res) => { res.sendFile("landing.js", { root: publicDir }); });
+    app.use("/fonts", express.static(path.join(publicDir, "fonts"), { index: false }));
+  } else {
+    app.use(express.static(publicDir, { index: false }));
+  }
 
-  // Step 5: stream one part of the story as NDJSON lines:
-  // {"type":"text","text":"..."} ... then {"type":"options",...} or {"type":"end",...}
-  app.post("/api/story", async (req, res) => {
-    const { value, error } = readNotes(req.body);
-    if (error) return res.status(400).json({ error });
-    const plan = readPlan(req.body.plan);
-    // SR-05: the child only sees content the parent approved at plan level.
-    if (!plan || req.body.approved !== true || !validSignature(plan, value, req.body.sig)) {
-      return res.status(400).json({ error: "The plan must be approved first." });
-    }
-    const partIndex = Number(req.body.partIndex);
-    if (![0, 1, 2].includes(partIndex)) return res.status(400).json({ error: "Bad part." });
-    const history = (Array.isArray(req.body.history) ? req.body.history : [])
-      .slice(0, partIndex)
-      .map((h) => ({ text: text(h?.text, 1500), choice: text(h?.choice, 120) }));
-    if (history.length !== partIndex) return res.status(400).json({ error: "Story history is incomplete." });
-    if (!activeProvider) return res.status(503).json({ error: "offline" });
+  const html = (body) => (_req, res) => { res.type("html").send(body); };
+  app.get("/", html(renderLandingPage({ landingOnly: isLandingOnly })));
+  app.get(["/privacy", "/privacy/"], html(renderPrivacyPage({ contactEmail, contactPhone, landingOnly: isLandingOnly })));
+  app.get(["/imprint", "/imprint/"], html(renderImprintPage({ contactEmail, contactPhone, landingOnly: isLandingOnly })));
+  app.get("/api/health", (_req, res) => res.json({ ok: true }));
 
-    res.status(200);
-    res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
-    res.setHeader("Cache-Control", "no-cache, no-transform");
-    res.setHeader("X-Accel-Buffering", "no");
-    res.flushHeaders();
-    const send = (obj) => res.write(JSON.stringify(obj) + "\n");
+  if (!isLandingOnly) {
+    app.get(["/app", "/app/"], (_req, res) => { res.sendFile("app.html", { root: publicDir }); });
 
-    const isLast = partIndex === 2;
-    let splitter = new MarkerSplitter();
-    let refused = false;
-    const watcher = watchDisconnect(res);
+    app.use("/api/plan", rateLimit(limit));
+    app.use("/api/story", rateLimit(limit && { ...limit, max: limit.max * 3 }));
 
-    try {
-      for await (const event of activeProvider.streamStory({
-        system: SYSTEM_PROMPT,
-        user: partPrompt({ ...value, plan, history, partIndex }),
-        signal: watcher.signal,
-      })) {
+    app.get("/api/config", (_req, res) => res.json({ live: Boolean(activeProvider) }));
+
+    // Step 3/4: propose (or revise) the story plan. Nothing is written yet (FR-13).
+    app.post("/api/plan", async (req, res) => {
+      const { value, error } = readNotes(req.body);
+      if (error) return res.status(400).json({ error });
+      if (!activeProvider) return res.status(503).json({ error: "offline" });
+
+      const previousPlan = readPlan(req.body.previousPlan);
+      const changeRequest = text(req.body.changeRequest, 400);
+      const watcher = watchDisconnect(res);
+      try {
+        const reply = await activeProvider.plan({
+          system: SYSTEM_PROMPT,
+          user: planPrompt({ ...value, previousPlan, changeRequest }),
+          signal: watcher.signal,
+        });
         if (watcher.isClosed()) return;
-        if (event.type === "reset") {
-          splitter = new MarkerSplitter();
-          send({ type: "reset" });
-        } else if (event.type === "text") {
-          const out = splitter.push(event.text);
-          if (out) send({ type: "text", text: out });
-        } else if (event.type === "refused") {
-          refused = true;
-          send({ type: "error", error: "refused" });
-          break;
-        }
+        if (reply.refused) return res.json({ safe: false, message: REFUSAL_MESSAGE });
+        const plan = parsePlan(reply.text);
+        if (plan.safe === false) return res.json(plan);
+        return res.json({ ...plan, sig: signPlan(plan, value) });
+      } catch (err) {
+        if (watcher.isClosed()) return;
+        console.error("plan failed:", err?.status ?? "", err?.message);
+        return res.status(502).json({ error: "The story helper is not available right now." });
+      } finally {
+        watcher.cleanup();
       }
-      if (watcher.isClosed()) return;
-      if (refused) return res.end();
-      const rest = splitter.flush();
-      if (rest) send({ type: "text", text: rest });
-      const tail = parsePartTail(splitter.tail, isLast);
-      if (isLast) send({ type: "end", ...tail });
-      else if (tail.options.length >= 2) send({ type: "options", options: tail.options });
-      else send({ type: "error", error: "no-options" });
+    });
+
+    // Step 5: stream one part of the story as NDJSON lines:
+    // {"type":"text","text":"..."} ... then {"type":"options",...} or {"type":"end",...}
+    app.post("/api/story", async (req, res) => {
+      const { value, error } = readNotes(req.body);
+      if (error) return res.status(400).json({ error });
+      const plan = readPlan(req.body.plan);
+      // SR-05: the child only sees content the parent approved at plan level.
+      if (!plan || req.body.approved !== true || !validSignature(plan, value, req.body.sig)) {
+        return res.status(400).json({ error: "The plan must be approved first." });
+      }
+      const partIndex = Number(req.body.partIndex);
+      if (![0, 1, 2].includes(partIndex)) return res.status(400).json({ error: "Bad part." });
+      const history = (Array.isArray(req.body.history) ? req.body.history : [])
+        .slice(0, partIndex)
+        .map((h) => ({ text: text(h?.text, 1500), choice: text(h?.choice, 120) }));
+      if (history.length !== partIndex) return res.status(400).json({ error: "Story history is incomplete." });
+      if (!activeProvider) return res.status(503).json({ error: "offline" });
+
+      res.status(200);
+      res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
+      res.setHeader("Cache-Control", "no-cache, no-transform");
+      res.setHeader("X-Accel-Buffering", "no");
+      res.flushHeaders();
+      const send = (obj) => res.write(JSON.stringify(obj) + "\n");
+
+      const isLast = partIndex === 2;
+      let splitter = new MarkerSplitter();
+      let refused = false;
+      const watcher = watchDisconnect(res);
+
+      try {
+        for await (const event of activeProvider.streamStory({
+          system: SYSTEM_PROMPT,
+          user: partPrompt({ ...value, plan, history, partIndex }),
+          signal: watcher.signal,
+        })) {
+          if (watcher.isClosed()) return;
+          if (event.type === "reset") {
+            splitter = new MarkerSplitter();
+            send({ type: "reset" });
+          } else if (event.type === "text") {
+            const out = splitter.push(event.text);
+            if (out) send({ type: "text", text: out });
+          } else if (event.type === "refused") {
+            refused = true;
+            send({ type: "error", error: "refused" });
+            break;
+          }
+        }
+        if (watcher.isClosed()) return;
+        if (refused) return res.end();
+        const rest = splitter.flush();
+        if (rest) send({ type: "text", text: rest });
+        const tail = parsePartTail(splitter.tail, isLast);
+        if (isLast) send({ type: "end", ...tail });
+        else if (tail.options.length >= 2) send({ type: "options", options: tail.options });
+        else send({ type: "error", error: "no-options" });
+      } catch (err) {
+        if (watcher.isClosed()) return;
+        console.error("story failed:", err?.status ?? "", err?.message);
+        send({ type: "error", error: "unavailable" });
+      } finally {
+        watcher.cleanup();
+      }
+      if (!watcher.isClosed()) res.end();
+    });
+  }
+
+  const signupRule = { windowMs: 10 * 60 * 1000, max: 10, ...signupLimit };
+  app.post("/api/beta-signup", rateLimit({
+    windowMs: signupRule.windowMs,
+    max: signupRule.max,
+    message: "Too many sign-up attempts. Please try again in a few minutes.",
+  }), async (req, res) => {
+    const result = validateBetaSignup(req.body);
+    if (!result.ok) return res.status(400).json({ error: result.error });
+    if (result.honeypot) return res.json({ ok: true, message: BETA_SUCCESS_MESSAGE });
+    try {
+      await signups.save({
+        ...result.value,
+        consentVersion: CONSENT_VERSION,
+        createdAt: new Date().toISOString(),
+      });
+      return res.json({ ok: true, message: BETA_SUCCESS_MESSAGE });
     } catch (err) {
-      if (watcher.isClosed()) return;
-      console.error("story failed:", err?.status ?? "", err?.message);
-      send({ type: "error", error: "unavailable" });
-    } finally {
-      watcher.cleanup();
+      console.error("beta signup save failed:", err?.code ?? "", err?.message ?? "");
+      return res.status(500).json({ error: "Could not save your sign-up right now. Please try again later." });
     }
-    if (!watcher.isClosed()) res.end();
   });
 
   return app;

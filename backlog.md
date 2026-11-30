@@ -26,7 +26,7 @@ Requirement IDs (FR/SR/NFR) refer to `docs/REQUIREMENTS.md`.
 | BL-021 | NVIDIA provider: reasoning level per call, stream plans (small fix) | NFR-01 | High | S | implementation (merged, waiting for user check) | - |
 | BL-018 | Share library stories via link (add to recipient's library) | FR-54 | Medium | M | idea | BL-004 |
 | BL-019 | Optional parallel pre-generation of all story choice continuations | NFR-01, NFR-08, FR-23, FR-26 | High | M | draft | - |
-| BL-022 | Self-hosted beta-interest landing page (`/`), GDPR `/privacy` & `/imprint`, local beta sign-ups, and `/app` story route | NFR-03, NFR-04, NFR-06 | High | M | implementation | - |
+| BL-022 | Self-hosted beta-interest landing page (`/`), GDPR `/privacy` & `/imprint`, local beta sign-ups, and `/app` story route | NFR-03, NFR-04, NFR-06 | High | M | implementation (merged, waiting for user check) | - |
 
 ## Next up
 1. BL-022 - self-hosted beta-interest landing page (`/`), GDPR `/privacy` & `/imprint`, local beta sign-ups, and `/app` story route (Max, `implementation`)

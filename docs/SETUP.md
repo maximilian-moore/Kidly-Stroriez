@@ -40,6 +40,15 @@ npm start            # http://localhost:3000
 ./scripts/verify.sh  # lint and tests
 ```
 
+`http://localhost:3000/` is the beta landing page. The interactive story prototype is at
+`http://localhost:3000/app`. Privacy and imprint are `/privacy` and `/imprint`.
+
+Optional settings in `.env` (none are secrets):
+
+- `DATA_DIR` — folder for `beta-signups.jsonl`. Default is `data/` in the repo. Relative paths start from the repo root. `data/` is git-ignored.
+- `CONTACT_EMAIL` and `CONTACT_PHONE` — shown on `/privacy` and `/imprint`. Defaults are `hello@bravepocket.com` and `+49 15679 572869`.
+- `PUBLIC_LANDING_ONLY=true` — serve only the landing page, legal pages, `/api/health`, and `POST /api/beta-signup`. `/app` and the story APIs return 404, and the pages do not link to `/app`.
+
 ## 4. Safety eval (optional, costs money)
 
 ```bash
