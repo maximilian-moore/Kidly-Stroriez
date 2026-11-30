@@ -1,7 +1,7 @@
 # Architecture
 
 ## Stack
-- **Node.js 20+ with Express 5** serves the page and two API routes. One language
+- **Node.js 20+ with Express 5** serves the landing page, legal pages, and the story API. One language
   (JavaScript) end to end, so a non-developer team can run it with `npm start`.
 - **Plain HTML, CSS and JavaScript** in `public/`, no build step. Mobile-first web app.
 - **Anthropic SDK** (`@anthropic-ai/sdk`, pinned) and **NVIDIA NIM** (built-in `fetch`, OpenAI-compatible) call AI models from the server only.
@@ -9,14 +9,29 @@
 
 ## Structure
 ```
-src/server.js    starts the server (PORT, default 3000)
-src/app.js       routes: GET /api/config, POST /api/plan, POST /api/story; provider resolution
-src/nvidia.js    NVIDIA NIM Chat Completions & SSE stream adapter (Nemotron Ultra)
-src/prompts.js   system prompt, plan and story-part prompts, hero list
-src/parse.js     JSON extraction, plan normalising, stream marker splitter
-public/          index.html, style.css, app.js (client), fallback.js (offline story)
-test/            unit and API tests (fake Claude client & mocked NVIDIA fetch)
+src/server.js       starts the server (PORT, default 3000)
+src/app.js          routes, provider resolution, landing-only mode
+src/pages.js        HTML for /, /privacy, and /imprint
+src/beta-signup.js  validation and the local beta sign-up file
+src/nvidia.js       NVIDIA NIM Chat Completions & SSE stream adapter (Nemotron Ultra)
+src/prompts.js      system prompt, plan and story-part prompts, hero list
+src/parse.js        JSON extraction, plan normalising, stream marker splitter
+public/             app.html (story at /app), landing.js, style.css, app.js, fonts/
+test/               unit and API tests (fake Claude client & mocked NVIDIA fetch)
 ```
+
+## Routes
+- `GET /` landing page. `GET /privacy` and `GET /imprint` are the legal pages.
+- `POST /api/beta-signup` appends one line to `<DATA_DIR>/beta-signups.jsonl`
+  (default `<repo>/data/beta-signups.jsonl`, mode `0600`). Duplicates and the honeypot
+  return the same success JSON and do not add a line. No IP address is stored.
+- `GET /api/health` returns `{ "ok": true }`.
+- `GET /app` serves `public/app.html`. `GET /api/config`, `POST /api/plan`, and
+  `POST /api/story` are unchanged.
+- `PUBLIC_LANDING_ONLY=true` (or `createApp({ landingOnly: true })`) drops `/app` links
+  and returns 404 for `/app`, `/app.html`, and the three story APIs.
+- Every response sends a self-only content security policy, `nosniff`, and
+  `no-referrer`. The server does not set cookies. Nunito is self-hosted in `public/fonts/`.
 
 ## How a story flows
 1. `POST /api/plan` with age, hero and the parent's notes returns a plan JSON
@@ -72,3 +87,8 @@ claude-haiku-5-5 brings it well under 1 cent. Hosting: free tier is enough for a
   `src/nvidia.js` adds OpenAI-compatible support for `nvidia/nemotron-3-ultra-550b-a55b`
   using Node's built-in `fetch` (no new dependencies), selected via `AI_PROVIDER` /
   `NVIDIA_API_KEY` / `ANTHROPIC_API_KEY` on the server only (preserving ADR-003/ADR-004).
+- **ADR-007 (2026-11-30) Self-hosted landing page and local beta sign-ups.** `/` is a
+  server-rendered page, the story prototype moves to `/app`, and beta emails are an
+  append-only JSONL file on the host. Fonts ship in the repo (SIL OFL 1.1 Nunito).
+  No new npm dependency, no cookies, and no third-party request from the browser.
+  Story generation stays stateless (ADR-002).

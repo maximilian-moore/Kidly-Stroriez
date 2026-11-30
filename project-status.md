@@ -1,10 +1,10 @@
 # Project status
 
-Last updated: 2026-11-20
+Last updated: 2026-11-30
 Last merged: BL-009 - Safety and prompt-quality evaluation (PR #4)
 
 ## Active work
-- **Max:** Starting `BL-019` (Optional parallel pre-generation of all story choice continuations — `NFR-08`, `NFR-01`, `FR-23`, `FR-26`) so Part 1 streams immediately while choice continuations pre-generate in parallel in the background.
+- **Max:** `BL-022` is built on `feat/BL-022-landing-page` (landing page, `/privacy`, `/imprint`, local beta sign-ups, story app at `/app`). Waiting for review and the human check. Not merged.
 
 ## Where we are
 `BL-001` (hackathon demo) and `BL-012` (NVIDIA Nemotron Ultra backend adapter) are `implemented` and verified live on `localhost` with `NVIDIA_API_KEY`. All 39 unit/integration tests pass. `BL-009` (Samy) is merged, waiting for Samy's human check. `BL-019` is now `draft` and being planned/built by Max.
