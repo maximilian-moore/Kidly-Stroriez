@@ -7,7 +7,8 @@ import { HEROES, SYSTEM_PROMPT, planPrompt, partPrompt } from "./prompts.js";
 import { MarkerSplitter, parsePartTail, parsePlan } from "./parse.js";
 import { createNvidiaProvider } from "./nvidia.js";
 import { BETA_SUCCESS_MESSAGE, CONSENT_VERSION, createBetaSignupStore, validateBetaSignup } from "./beta-signup.js";
-import { renderImprintPage, renderLandingPage, renderPrivacyPage } from "./pages.js";
+import { createDemoAuth, resolveAccessMode } from "./demo-auth.js";
+import { renderImprintPage, renderLandingPage, renderLoginPage, renderPrivacyPage } from "./pages.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.join(here, "..");
@@ -195,15 +196,22 @@ function watchDisconnect(res) {
   };
 }
 
-export function createApp({ client, provider, env = process.env, limit, signupLimit, dataDir, landingOnly } = {}) {
+export function createApp({ client, provider, env = process.env, limit, signupLimit, loginLimit, dataDir, landingOnly } = {}) {
   let activeProvider = null;
   if (provider !== undefined) activeProvider = provider;
   else if (client !== undefined) activeProvider = client ? createAnthropicProvider(client) : null;
   else activeProvider = resolveProvider(env).provider;
 
-  const isLandingOnly = typeof landingOnly === "boolean"
-    ? landingOnly
-    : envStr(env?.PUBLIC_LANDING_ONLY).toLowerCase() === "true";
+  const access = resolveAccessMode(env, landingOnly);
+  const isLandingOnly = access.mode === "landing-only";
+  const demoGateEnabled = access.mode === "demo-gate";
+  const hideAppLinks = isLandingOnly || demoGateEnabled;
+  const gateMail = env?.DEMO_LOGIN_EMAIL;
+  const gatePw = env?.DEMO_LOGIN_PASSWORD;
+  const gateKey = env?.DEMO_SESSION_SECRET;
+  const auth = demoGateEnabled
+    ? createDemoAuth({ email: gateMail, password: gatePw, secret: gateKey })
+    : null;
   const contactEmail = envStr(env?.CONTACT_EMAIL) || "hello@bravepocket.com";
   const contactPhone = envStr(env?.CONTACT_PHONE) || "+49 15679 572869";
   const rawDataDir = (typeof dataDir === "string" && dataDir.trim())
@@ -225,27 +233,86 @@ export function createApp({ client, provider, env = process.env, limit, signupLi
     if (err?.type === "entity.parse.failed") return res.status(400).json({ error: "Invalid JSON request body." });
     return next(err);
   });
-  if (isLandingOnly) {
+  // No global static mount outside open mode: percent-encoded paths like /%61pp.html must 404.
+  if (access.mode === "open") {
+    app.use(express.static(publicDir, { index: false }));
+  } else {
     app.get("/style.css", (_req, res) => { res.sendFile("style.css", { root: publicDir }); });
     app.get("/landing.js", (_req, res) => { res.sendFile("landing.js", { root: publicDir }); });
+    if (demoGateEnabled) app.get("/login.js", (_req, res) => { res.sendFile("login.js", { root: publicDir }); });
     app.use("/fonts", express.static(path.join(publicDir, "fonts"), { index: false }));
-  } else {
-    app.use(express.static(publicDir, { index: false }));
   }
 
   const html = (body) => (_req, res) => { res.type("html").send(body); };
-  app.get("/", html(renderLandingPage({ landingOnly: isLandingOnly })));
-  app.get(["/privacy", "/privacy/"], html(renderPrivacyPage({ contactEmail, contactPhone, landingOnly: isLandingOnly })));
-  app.get(["/imprint", "/imprint/"], html(renderImprintPage({ contactEmail, contactPhone, landingOnly: isLandingOnly })));
+  app.get("/", html(renderLandingPage({ landingOnly: hideAppLinks })));
+  app.get(["/privacy", "/privacy/"], html(renderPrivacyPage({ contactEmail, contactPhone, landingOnly: hideAppLinks })));
+  app.get(["/imprint", "/imprint/"], html(renderImprintPage({ contactEmail, contactPhone, landingOnly: hideAppLinks })));
   app.get("/api/health", (_req, res) => res.json({ ok: true }));
 
   if (!isLandingOnly) {
-    app.get(["/app", "/app/"], (_req, res) => { res.sendFile("app.html", { root: publicDir }); });
+    const requireAuth = demoGateEnabled ? (req, res, next) => {
+      res.setHeader("Cache-Control", "no-store");
+      if (!auth.isAuthenticated(req)) return res.status(401).json({ error: "Authentication required." });
+      return next();
+    } : null;
+    const beforeLimit = requireAuth ? [requireAuth] : [];
 
-    app.use("/api/plan", rateLimit(limit));
-    app.use("/api/story", rateLimit(limit && { ...limit, max: limit.max * 3 }));
+    if (demoGateEnabled) {
+      app.get(["/login", "/login/"], (req, res) => {
+        res.setHeader("Cache-Control", "no-store");
+        if (auth.isAuthenticated(req)) return res.redirect(302, "/app");
+        res.type("html").send(renderLoginPage());
+      });
 
-    app.get("/api/config", (_req, res) => res.json({ live: Boolean(activeProvider) }));
+      const loginRule = { windowMs: 15 * 60 * 1000, max: 10, ...loginLimit };
+      app.post("/api/login", rateLimit({
+        windowMs: loginRule.windowMs,
+        max: loginRule.max,
+        message: "Too many sign-in attempts. Please try again in a few minutes.",
+      }), (req, res) => {
+        res.setHeader("Cache-Control", "no-store");
+        const givenEmail = req.body?.email;
+        const given = req.body?.password;
+        if (typeof givenEmail !== "string" || typeof given !== "string" || givenEmail.trim().length === 0 || given.length === 0) {
+          return res.status(400).json({ error: "Please enter your email and password." });
+        }
+        if (!auth.verifyCredentials(givenEmail, given)) {
+          return res.status(401).json({ error: "Invalid email or password." });
+        }
+        res.setHeader("Set-Cookie", auth.sessionCookieHeader(auth.createToken(), { secure: Boolean(req.secure) }));
+        return res.json({ ok: true });
+      });
+
+      app.post("/api/logout", (req, res) => {
+        res.setHeader("Cache-Control", "no-store");
+        res.setHeader("Set-Cookie", auth.clearSessionCookieHeader({ secure: Boolean(req.secure) }));
+        return res.json({ ok: true });
+      });
+
+      app.get(["/app", "/app/", "/app.html"], (req, res) => {
+        res.setHeader("Cache-Control", "no-store");
+        if (!auth.isAuthenticated(req)) return res.redirect(302, "/login");
+        res.sendFile("app.html", { root: publicDir });
+      });
+      for (const file of ["app.js", "safety.js", "fallback.js"]) {
+        app.get(`/${file}`, (req, res) => {
+          res.setHeader("Cache-Control", "no-store");
+          if (!auth.isAuthenticated(req)) return res.status(401).json({ error: "Authentication required." });
+          res.sendFile(file, { root: publicDir });
+        });
+      }
+    } else {
+      app.get(["/app", "/app/"], (_req, res) => { res.sendFile("app.html", { root: publicDir }); });
+    }
+
+    app.use("/api/plan", ...beforeLimit, rateLimit(limit));
+    app.use("/api/story", ...beforeLimit, rateLimit(limit && { ...limit, max: limit.max * 3 }));
+
+    app.get("/api/config", ...beforeLimit, (_req, res) => {
+      const body = { live: Boolean(activeProvider) };
+      if (demoGateEnabled) body.demoAuth = true;
+      res.json(body);
+    });
 
     // Step 3/4: propose (or revise) the story plan. Nothing is written yet (FR-13).
     app.post("/api/plan", async (req, res) => {
@@ -296,7 +363,7 @@ export function createApp({ client, provider, env = process.env, limit, signupLi
 
       res.status(200);
       res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
-      res.setHeader("Cache-Control", "no-cache, no-transform");
+      res.setHeader("Cache-Control", demoGateEnabled ? "no-store, no-cache, no-transform" : "no-cache, no-transform");
       res.setHeader("X-Accel-Buffering", "no");
       res.flushHeaders();
       const send = (obj) => res.write(JSON.stringify(obj) + "\n");

@@ -1,40 +1,36 @@
 # Session Handover
 
-- **Written at:** 2026-12-01 (branch `feat/BL-002-tunnel-deploy`, ready for merge to `main`)
-- **Where we stopped:** Completed `/implement BL-002` (Docker image, `.dockerignore`, `docker-compose.yml` with `PUBLIC_LANDING_ONLY=true` + persistent `kidly-data:/data` + isolated `cloudflared` `--profile tunnel`, `.env.example`, `docs/DEPLOY_TUNNEL.md`, `docs/SETUP.md` & `README.md` links, ADR-008, and `test/deploy-config.test.js`). Passed `bash scripts/verify.sh` (75/75 tests), Docker Compose config & image build checks, and cross-family Round 1 & Round 2 Code + Security reviews. Did not touch any deploy host or handle `TUNNEL_TOKEN`.
-- **Next action:** Max runs the manual live deploy and human acceptance test for `BL-002` on the target host (`docs/DEPLOY_TUNNEL.md` and `docs/requirements/BL-002.md` section 10), then confirms `BL-002` and `BL-022` live on `https://bravepocket.com/`. Next backlog item to plan/build is `BL-019` (optional parallel story pre-generation).
+- **Written at:** 2026-12-01 (`feat/BL-023-demo-login-gate`, PR #3 on `maximilian-moore/Kidly-Stroriez`)
+- **Where we stopped:** Completed `/implement BL-023` (*Founder demo login gate for `/app` & BravePocket Stories user-facing brand rename*, `D-0237`, `D-0241`, `D-0242`): implemented `src/demo-auth.js`, updated `src/app.js`, `src/pages.js`, `public/login.js`, `public/app.html`, `public/app.js`, `eval/run.js`, `docker-compose.yml`, `.env.example`, `docs/DEPLOY_TUNNEL.md`, `architecture.md` (Routes + ADR-009), and `test/demo-auth.test.js` (`BL-023-T01`..`T12`). Passed `bash scripts/verify.sh` (87/87 tests), Round 1 Code + Security reviews (`pass`), and Round 2 review (`pass`), and checkpointed PR #3 for squash-merge to `main`.
+- **Next action:** Max runs the human acceptance test for `BL-023` (`docs/requirements/BL-023.md` section 10) alongside the live deploy check for `BL-002` / `BL-022` (`docs/DEPLOY_TUNNEL.md`), then moves them to `implemented` before starting `BL-019`.
 
 ## Read first (in order)
-1. `project-status.md` (full, ~65 lines)
-2. `backlog.md` (full, ~45 lines)
-3. `docs/DEPLOY_TUNNEL.md` (operator runbook for live deploy & GDPR procedures)
-4. `docs/requirements/BL-002.md` (section 10 human acceptance test)
-5. `learnings.md` — read the section for your next phase only
+1. `project-status.md` (full, ~60 lines)
+2. `backlog.md` (full, ~50 lines)
+3. `docs/requirements/BL-023.md` section 10 (human acceptance test)
+4. `docs/DEPLOY_TUNNEL.md` section 10 (enabling/disabling founder demo login on `bravepocket.com`)
+5. `learnings.md` — read `Planning` / `Build` / `Testing` before starting `BL-019`
 
 ## Decided this session
-- Pinned `cloudflare/cloudflared:2026.11.2` in `docker-compose.yml` instead of mutable `:latest` (Round 1 Security Review).
-- Moved local PII backup commands in `docs/DEPLOY_TUNNEL.md` outside the repo (`$HOME/bravepocket-backups/beta-signups.backup.jsonl`) inside `(umask 077 && ...)` and excluded `*.jsonl` in `.gitignore` and `.dockerignore` (Round 1 Security Review).
-- Replaced `grep -vi` backup purge with `rm -f` + fresh `umask 077` export from the rewritten `/data/beta-signups.jsonl`, passed withdrawal addresses via `TARGET_EMAIL` env var (`-e TARGET_EMAIL`), and switched post-cleanup restart to `docker compose up -d --wait web` (Round 1 Code & Security Reviews).
+- Folded the user-facing brand rename (`Kidly Storiez` -> `BravePocket Stories`) across `/`, `/privacy`, `/imprint`, `/login`, `/app`, page titles, and beta consent/privacy text, and named the session cookie `bravepocket_demo_session` (`D-0242`), keeping repo/folder `Kidly-Stroriez`, Docker image/volume names, and `KidlySafety` unchanged.
+- Recorded implementation choices in `docs/blockers.md` (HMAC computed over base64url payload, distinct warning messages for partial/missing prod credentials, `<h2>` heading on login card).
 
 ## Waiting on the user
-- **Manual live deploy & human acceptance check for `BL-002`** (`docs/requirements/BL-002.md` section 10): pull `main` on the host, configure untracked `.env` (`chmod 600 .env`) with `TUNNEL_TOKEN`, point `bravepocket.com` to `http://web:3000` in Cloudflare Zero Trust, run `docker compose --profile tunnel up -d --build`, and verify `https://bravepocket.com/`, `/privacy`, `/imprint`, `/app` (`404`), and persistent beta sign-up across restart.
-- **BL-022 live acceptance check** (covered together with `BL-002` live verification on `https://bravepocket.com/`).
+- **Human acceptance test for `BL-023` (and live deploy for `BL-002` / `BL-022`)** on `bravepocket.com` or local host (`docs/requirements/BL-023.md` section 10 and `docs/DEPLOY_TUNNEL.md` section 10).
 
 ## Watch out
-- This is a **public** repository (`maximilian-moore/Kidly-Stroriez` / upstream `samanvaya/Kidly-Stroriez`): keep `AGENTS.md` untouched and never commit secrets, tokens, `.env`, Tailscale hostnames, or internal server IPs.
-- `scripts/scan-secrets.sh` flags historical NVIDIA test doubles from older commits (`BL-012`) on full git history; verify zero new matches on `origin/main..HEAD` before pushing.
-- In a fresh git worktree, run `npm ci --ignore-scripts` before `bash scripts/verify.sh` so locked dependencies are present.
+- This is a **public** repository (`maximilian-moore/Kidly-Stroriez` / upstream `samanvaya/Kidly-Stroriez`): never edit `AGENTS.md` (`D-0230`) and never commit secrets, tokens, `.env`, Tailscale hostnames, or internal server IPs (`D-0228`).
+- `origin` (`maximilian-moore/Kidly-Stroriez`) is a fork of `upstream` (`samanvaya/Kidly-Stroriez`): always target `maximilian-moore/Kidly-Stroriez` explicitly (`gh pr create --repo maximilian-moore/Kidly-Stroriez`) when opening or inspecting PRs so PRs don't go to `upstream` by mistake.
 
 ## Working agreements
-- Follow `AGENTS.md` and the `max-coding-workflow` skill.
+- Follow `AGENTS.md` and `max-coding-workflow`.
 
 ## Restart prompt
 ```
-Continue Kidly-Stroriez in this repository.
+Continue Kidly-Stroriez in /Users/max/DevProjects/Kidly-Stroriez.
 Run the session start ritual (/start): sync with GitHub, then read
 docs/handover.md, project-status.md and backlog.md, in that order.
-BL-002 is merged and waiting for Max's live deploy check on bravepocket.com.
-Next action: once Max confirms BL-002 / BL-022 live checks (or if starting next item),
-mark them implemented and pick up BL-019.
+Next action: confirm BL-023 / BL-002 / BL-022 human acceptance checks (or plan BL-019 if checked).
+Before you start: do not touch AGENTS.md or commit any secrets/hostnames.
 Report where we are in three lines and wait for my go.
 ```

@@ -18,10 +18,12 @@ turn belongs in AGENTS.md instead. No secrets or personal data.
 - Query the provider's live `/v1/models` endpoint instead of guessing model IDs; NVIDIA NIM's Nemotron Ultra ID is `nvidia/nemotron-3-ultra-550b-a55b`. (2026-11-20)
 - Never attach `env_file: .env` to a public `web` service when `.env` also holds `TUNNEL_TOKEN`; use explicit Compose `${VAR:-default}` interpolation so tunnel credentials stay isolated in `cloudflared` and app secrets stay isolated in `web`. (2026-12-01)
 - Specify exact HTTP methods (`GET` vs `POST`) in disabled-route `404` checks, and spell out stop -> non-root atomic rewrite (`*.tmp` cleanup) -> backup purge -> restart for file-backed GDPR erasure runbooks. (2026-12-01)
+- When gating routes in `src/app.js`, remember Express 5 matches case variants on explicit routes but leaves percent-encoded paths (like `/%61pp.html`) unmatched (`404`) when `express.static` is omitted, and remember `eval/run.js` loads `.env` before calling `createApp` so internal eval runs need `env: {}`. (2026-12-01)
 
 ## Design
 
 ## Build
+- Flip a character in the middle of a base64url HMAC when proving a session cookie is rejected; the last character can change without changing the decoded bytes. (2026-12-01)
 - `src/app.js` reads settings when it is imported, so `src/server.js` loads `.env` first
   and imports the app afterwards (dynamic import); keep that order. (2026-11-20)
 - Block `GET /app.html` before `express.static` when the story app must stay hidden;
@@ -54,6 +56,7 @@ turn belongs in AGENTS.md instead. No secrets or personal data.
 - Pin third-party runtime container images (e.g. `cloudflare/cloudflared:2026.11.2`, not `:latest`), write PII backups outside the repo inside `(umask 077 && ...)` with `*.jsonl` excluded from `.gitignore` and `.dockerignore`, pass untrusted withdrawal emails via `-e TARGET_EMAIL` rather than JS string interpolation, and wait for health (`docker compose up -d --wait web`) before curling `/api/health`. (2026-12-01)
 
 ## Process
+- Specify `--repo <origin-owner/repo>` (or check `pull_request_read` repository) when opening PRs in a fork with an `upstream` remote, so PRs target `origin/main` rather than `upstream/main`. (2026-12-01)
 - The template .gitignore line `evidence/` also hid `docs/evidence/`; it is now
   `/evidence/`. Check `git status` shows every new doc before pushing. (2026-11-20)
 <!-- Lessons about the workflow itself, worth carrying into the next project. -->

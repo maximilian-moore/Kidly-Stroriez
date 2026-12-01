@@ -10,28 +10,47 @@
 ## Structure
 ```
 src/server.js       starts the server (PORT, default 3000)
-src/app.js          routes, provider resolution, landing-only mode
-src/pages.js        HTML for /, /privacy, and /imprint
+src/demo-auth.js    demo login mode and the session cookie
+src/app.js          routes, provider resolution, open / demo-gate / landing-only
+src/pages.js        HTML for /, /privacy, /imprint, and /login
 src/beta-signup.js  validation and the local beta sign-up file
 src/nvidia.js       NVIDIA NIM Chat Completions & SSE stream adapter (Nemotron Ultra)
 src/prompts.js      system prompt, plan and story-part prompts, hero list
 src/parse.js        JSON extraction, plan normalising, stream marker splitter
-public/             app.html (story at /app), landing.js, style.css, app.js, fonts/
+public/             app.html (story at /app), landing.js, login.js, style.css, app.js, fonts/
 test/               unit and API tests (fake Claude client & mocked NVIDIA fetch)
 ```
 
 ## Routes
-- `GET /` landing page. `GET /privacy` and `GET /imprint` are the legal pages.
-- `POST /api/beta-signup` appends one line to `<DATA_DIR>/beta-signups.jsonl`
-  (default `<repo>/data/beta-signups.jsonl`, mode `0600`). Duplicates and the honeypot
-  return the same success JSON and do not add a line. No IP address is stored.
-- `GET /api/health` returns `{ "ok": true }`.
-- `GET /app` serves `public/app.html`. `GET /api/config`, `POST /api/plan`, and
-  `POST /api/story` are unchanged.
-- `PUBLIC_LANDING_ONLY=true` (or `createApp({ landingOnly: true })`) drops `/app` links
-  and returns 404 for `/app`, `/app.html`, and the three story APIs.
-- Every response sends a self-only content security policy, `nosniff`, and
-  `no-referrer`. The server does not set cookies. Nunito is self-hosted in `public/fonts/`.
+`resolveAccessMode` in `src/demo-auth.js` picks one of three modes:
+
+- **open** (local default): `NODE_ENV` is not `production`, landing-only is off, and
+  neither demo credential is set. `/app` and the story APIs are open.
+  `GET /api/config` returns `{ live }` with no `demoAuth` key. `/login` is 404.
+- **demo-gate**: both `DEMO_LOGIN_EMAIL` and `DEMO_LOGIN_PASSWORD` are set and
+  landing-only is off. Public and zero-cookie: `/`, `/privacy`, `/imprint`,
+  `/api/health`, `POST /api/beta-signup`, `/style.css`, `/landing.js`, `/login.js`,
+  and `/fonts/*`. `GET /login` is the founder sign-in page (also zero-cookie).
+  `POST /api/login` allows 10 attempts per 15 minutes per IP.
+  `POST /api/logout` clears the cookie. The cookie is `bravepocket_demo_session`
+  (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age=43200`, `Secure` when `req.secure`).
+  Unauthenticated `/app`, `/app/`, and `/app.html` redirect to `/login`.
+  Unauthenticated `/app.js`, `/safety.js`, `/fallback.js`, `/api/config`,
+  `/api/plan`, and `/api/story` return 401 before any rate-limit hit or AI call.
+  Authenticated `/api/config` returns `{ live, demoAuth: true }`.
+  `express.static` is not mounted, so `/%61pp.html` is 404.
+- **landing-only**: `PUBLIC_LANDING_ONLY=true`, or production without both demo
+  credentials, or only one of the two credentials. Public pages stay up.
+  `/app`, `/login`, `/login.js`, and the story APIs return 404.
+
+`/`, `/privacy`, and `/imprint` omit `/app` links in demo-gate and landing-only.
+`/login` and every gated response send `Cache-Control: no-store`.
+`POST /api/beta-signup` appends one line to `<DATA_DIR>/beta-signups.jsonl`
+(default `<repo>/data/beta-signups.jsonl`, mode `0600`). Duplicates and the honeypot
+return the same success JSON and do not add a line. No IP address is stored.
+`GET /api/health` returns `{ "ok": true }`.
+Every response sends a self-only content security policy, `nosniff`, and
+`no-referrer`. Public pages set no cookie. Nunito is self-hosted in `public/fonts/`.
 
 ## How a story flows
 1. `POST /api/plan` with age, hero and the parent's notes returns a plan JSON
@@ -100,3 +119,10 @@ claude-haiku-5-5 brings it well under 1 cent. Hosting: free tier is enough for a
   receives `TUNNEL_TOKEN`. It dials out to Cloudflare and routes `bravepocket.com`
   to `http://web:3000` on the Compose network, so the host opens no inbound ports.
   Operator steps are in `docs/DEPLOY_TUNNEL.md`.
+- **ADR-009 (2026-12-01) Founder demo login gate for `/app`.** One env-configured
+  email and password (`DEMO_LOGIN_EMAIL`, `DEMO_LOGIN_PASSWORD`) and an optional
+  `DEMO_SESSION_SECRET` protect `/app` and the story APIs with the signed HttpOnly
+  cookie `bravepocket_demo_session`. Production, and a half-set credential pair,
+  fail closed to landing-only. Public pages stay zero-cookie. No new npm dependency
+  and no user database (ADR-005). User-facing copy says BravePocket Stories; the
+  repo name stays Kidly-Stroriez.
