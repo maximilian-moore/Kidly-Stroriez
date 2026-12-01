@@ -1,17 +1,17 @@
 # Project status
 
-Last updated: 2026-11-30
-Last merged: BL-009 - Safety and prompt-quality evaluation (PR #4)
+Last updated: 2026-12-01
+Last merged: BL-002 - Deploy bravepocket.com landing page (PUBLIC_LANDING_ONLY=true) behind Cloudflare Zero Trust Tunnel
 
 ## Active work
-- **Max:** `BL-022` is built on `feat/BL-022-landing-page` (landing page, `/privacy`, `/imprint`, local beta sign-ups, story app at `/app`). Waiting for review and the human check. Not merged.
+- **Max:** `BL-022` and `BL-002` are merged on `main` (waiting for Max's live deploy and human acceptance check on `bravepocket.com` per `docs/requirements/BL-002.md` section 10 and `docs/DEPLOY_TUNNEL.md`). Next up: `BL-019` (optional parallel story pre-generation).
 
 ## Where we are
-`BL-001` (hackathon demo) and `BL-012` (NVIDIA Nemotron Ultra backend adapter) are `implemented` and verified live on `localhost` with `NVIDIA_API_KEY`. All 39 unit/integration tests pass. `BL-009` (Samy) is merged, waiting for Samy's human check. `BL-019` is now `draft` and being planned/built by Max.
+`BL-001` (hackathon demo) and `BL-012` (NVIDIA Nemotron Ultra backend adapter) are `implemented`. `BL-022` (self-hosted beta landing page, GDPR `/privacy` & `/imprint`, local beta sign-ups, `/app` route, and `PUBLIC_LANDING_ONLY=true` mode) and `BL-002` (Docker image, Compose stack with `PUBLIC_LANDING_ONLY=true`, persistent `kidly-data:/data`, isolated `cloudflared` `--profile tunnel`, and `docs/DEPLOY_TUNNEL.md` runbook; 75/75 tests pass) are merged on `main`, waiting for Max's live deploy and human acceptance check. `BL-009` (Samy) is merged, waiting for Samy's human check.
 
 ## Next step
-1. Teammate deploys `BL-002` to a public URL with `NVIDIA_API_KEY` (or `ANTHROPIC_API_KEY`) and persistent `PLAN_SECRET` set on the host.
-2. Max writes `docs/requirements/BL-019.md` and implements `BL-019` (optional parallel story pre-generation; `BL-016` stays queued next).
+1. Run the manual live deploy and human acceptance check for `BL-002` (`docs/requirements/BL-002.md` section 10 and `docs/DEPLOY_TUNNEL.md`) on the host with `TUNNEL_TOKEN` in untracked `.env` (mode `0600`).
+2. Complete Max's live check for `BL-022` on `https://bravepocket.com/` and then proceed to `BL-019` (optional parallel story pre-generation; `BL-016` queued next).
 3. Samy (`BL-009` check → `BL-013`) and Satwik (`BL-003` / `BL-006`) proceed in parallel tracks below.
 
 ## Team work split (conflict-free)

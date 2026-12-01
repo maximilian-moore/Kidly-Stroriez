@@ -92,3 +92,11 @@ claude-haiku-5-5 brings it well under 1 cent. Hosting: free tier is enough for a
   append-only JSONL file on the host. Fonts ship in the repo (SIL OFL 1.1 Nunito).
   No new npm dependency, no cookies, and no third-party request from the browser.
   Story generation stays stateless (ADR-002).
+- **ADR-008 (2026-12-01) Containerised landing page behind a Cloudflare Zero Trust Tunnel.**
+  The server image is `node:22-alpine`, runs as non-root `node`, and stores beta
+  sign-ups on the named volume `kidly-data` at `/data` (ADR-007). Compose publishes
+  the host port on `127.0.0.1` and defaults `PUBLIC_LANDING_ONLY` to true.
+  `cloudflared` is opt-in (`profiles: ["tunnel"]`) and is the only service that
+  receives `TUNNEL_TOKEN`. It dials out to Cloudflare and routes `bravepocket.com`
+  to `http://web:3000` on the Compose network, so the host opens no inbound ports.
+  Operator steps are in `docs/DEPLOY_TUNNEL.md`.
