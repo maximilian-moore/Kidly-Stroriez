@@ -51,6 +51,7 @@ turn belongs in AGENTS.md instead. No secrets or personal data.
 - Validate configurable external base URLs (`https://` only except loopback) and set `redirect: "error"` on `fetch` so Bearer keys, system prompts, and user notes cannot leak via HTTP or 307/308 redirects. (2026-11-20)
 
 ## Deploy
+- Pin third-party runtime container images (e.g. `cloudflare/cloudflared:2026.11.2`, not `:latest`), write PII backups outside the repo inside `(umask 077 && ...)` with `*.jsonl` excluded from `.gitignore` and `.dockerignore`, pass untrusted withdrawal emails via `-e TARGET_EMAIL` rather than JS string interpolation, and wait for health (`docker compose up -d --wait web`) before curling `/api/health`. (2026-12-01)
 
 ## Process
 - The template .gitignore line `evidence/` also hid `docs/evidence/`; it is now

@@ -6,7 +6,7 @@ Requirement IDs (FR/SR/NFR) refer to `docs/REQUIREMENTS.md`.
 | ID | Title | Covers | Value | Effort | Status | Blocked by |
 |---|---|---|---|---|---|---|
 | BL-001 | Hackathon demo: day to plan to interactive story | All Must items, FR-05, FR-14, FR-25-29, FR-32 | High | M | implemented | - |
-| BL-002 | Deploy `bravepocket.com` landing page (`PUBLIC_LANDING_ONLY=true`) behind Cloudflare Zero Trust Tunnel | NFR-01, NFR-03, NFR-04, NFR-06 | High | S | implementation | BL-001, BL-022 |
+| BL-002 | Deploy `bravepocket.com` landing page (`PUBLIC_LANDING_ONLY=true`) behind Cloudflare Zero Trust Tunnel | NFR-01, NFR-03, NFR-04, NFR-06 | High | S | implementation (merged, waiting for user check) | BL-001, BL-022 |
 | BL-003 | Parent accounts and parent gate | FR-50, FR-52 | High | L | idea | - |
 | BL-004 | Story library: save, view and re-read created stories | FR-51, FR-53, NFR-03 | High | M | idea | BL-003 |
 | BL-005 | Recurring cast across stories | FR-31, FR-33, FR-34 | Medium | M | idea | BL-004 |
