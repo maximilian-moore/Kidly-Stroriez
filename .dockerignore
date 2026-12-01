@@ -16,6 +16,7 @@ scripts
 .idea
 .DS_Store
 *.log
+*.jsonl
 coverage
 README.md
 AGENTS.md

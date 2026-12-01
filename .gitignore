@@ -38,6 +38,7 @@ out/
 *.db
 *.sqlite
 *.sqlite3
+*.jsonl
 data/
 uploads/
 

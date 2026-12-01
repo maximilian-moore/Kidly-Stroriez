@@ -148,11 +148,13 @@ to `docker-compose.yml`.
 
 ## 6. Back up sign-ups
 
-Run this while `web` is up, before you edit the file:
+Run this while `web` is up, before you edit the file. Write backups outside the git
+checkout inside a `umask 077` subshell so the file is created with mode `0600` from
+the start and never enters the repository or Docker build context:
 
 ```bash
-docker compose exec -u node web cat /data/beta-signups.jsonl > beta-signups.backup.jsonl
-chmod 600 beta-signups.backup.jsonl
+mkdir -p -m 700 "$HOME/bravepocket-backups"
+(umask 077 && docker compose exec -u node web cat /data/beta-signups.jsonl > "$HOME/bravepocket-backups/beta-signups.backup.jsonl")
 ```
 
 Keep that backup off the public checkout and off any machine you do not control.
@@ -169,10 +171,10 @@ Always:
 1. Back up first (section 6).
 2. `docker compose stop web`.
 3. Rewrite as the non-root user `node`, via `/data/beta-signups.jsonl.tmp`.
-4. Remove the same addresses from every backup, or delete the backups and take a new
-   one from the rewritten file.
+4. Delete old local backups and take a fresh backup from the rewritten file so withdrawn
+   or expired addresses are not retained in backups.
 5. Confirm `/data/beta-signups.jsonl.tmp` is gone.
-6. `docker compose up -d web` and confirm `web` is `healthy`.
+6. `docker compose up -d --wait web` and confirm `web` is `healthy`.
 
 The one-off container writes kept lines verbatim to `/data/beta-signups.jsonl.tmp`,
 sets mode `0600`, renames that file onto `/data/beta-signups.jsonl`, and deletes
@@ -181,18 +183,20 @@ sets mode `0600`, renames that file onto `/data/beta-signups.jsonl`, and deletes
 
 ### Withdrawal
 
-Replace `person@example.com` with the address to erase. The script normalizes it with
-`trim().toLowerCase()`, drops every line whose parsed `email` matches, and also drops
-a malformed line whose raw lowercased text contains that address. It prints how many
-malformed lines it dropped.
+Pass the address to erase via `TARGET_EMAIL` (never paste an untrusted email directly
+into the JavaScript source). The script normalizes it with `trim().toLowerCase()`,
+drops every line whose parsed `email` matches, and also drops a malformed line whose
+raw lowercased text contains that address. It prints how many malformed lines it
+dropped.
 
 ```bash
 docker compose stop web
-docker compose run --rm --no-deps --user node web node -e '
+TARGET_EMAIL='person@example.com' docker compose run --rm --no-deps --user node -e TARGET_EMAIL web node -e '
 import fs from "node:fs/promises";
 const file = "/data/beta-signups.jsonl";
 const tmp = "/data/beta-signups.jsonl.tmp";
-const target = "person@example.com".trim().toLowerCase();
+const target = (process.env.TARGET_EMAIL || "").trim().toLowerCase();
+if (!target) { console.error("Set TARGET_EMAIL"); process.exit(1); }
 let droppedMalformed = 0;
 try {
   let text = "";
@@ -220,14 +224,12 @@ try {
 '
 ```
 
-Purge the same address from each backup (or delete the backup and take a fresh one
-after the rewrite):
+Delete old local backups and recreate a fresh backup from the rewritten file so the
+withdrawn address is not retained in any backup copy:
 
 ```bash
-addr='person@example.com'
-grep -vi -- "$addr" beta-signups.backup.jsonl > beta-signups.backup.jsonl.tmp
-chmod 600 beta-signups.backup.jsonl.tmp
-mv beta-signups.backup.jsonl.tmp beta-signups.backup.jsonl
+rm -f "$HOME/bravepocket-backups/beta-signups.backup.jsonl"
+(umask 077 && docker compose run --rm --no-deps --user node web cat /data/beta-signups.jsonl > "$HOME/bravepocket-backups/beta-signups.backup.jsonl")
 ```
 
 ### Retention (12 months)
@@ -281,7 +283,7 @@ docker compose run --rm --no-deps --user node web node -e '
 import fs from "node:fs/promises";
 fs.access("/data/beta-signups.jsonl.tmp").then(() => { console.error("tmp still present"); process.exit(1); }, () => console.log("no tmp file"));
 '
-docker compose up -d web
+docker compose up -d --wait web
 curl -fsS "http://$(docker compose port web 3000)/api/health"
 ```
 

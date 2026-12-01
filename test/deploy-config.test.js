@@ -37,7 +37,7 @@ test("BL-002-T01 Dockerfile uses node:22-alpine, non-root node, and /data", asyn
 test("BL-002-T02 .dockerignore excludes secrets, git metadata, and local data", async () => {
   const text = await read(".dockerignore");
   const lines = new Set(text.split("\n").map((line) => line.trim()).filter(Boolean));
-  for (const entry of [".git", ".env", ".env.*", "node_modules", "data", "docs", "test", "eval", ".review", ".claude"]) {
+  for (const entry of [".git", ".env", ".env.*", "node_modules", "data", "*.jsonl", "docs", "test", "eval", ".review", ".claude"]) {
     assert.ok(lines.has(entry), entry);
   }
 });
@@ -64,7 +64,8 @@ test("BL-002-T03 docker-compose.yml isolates the tunnel credential from web", as
   assert.match(web, /\$\{MEM_LIMIT:-512m\}/);
 
   assert.match(cloud, /profiles:\n      - tunnel/);
-  assert.match(cloud, /image: cloudflare\/cloudflared:latest/);
+  assert.match(cloud, /image: cloudflare\/cloudflared:\d{4}\.\d+\.\d+/);
+  assert.doesNotMatch(cloud, /image: cloudflare\/cloudflared:latest/);
   assert.match(cloud, /command: tunnel --no-autoupdate run/);
   assert.doesNotMatch(cloud, /--token/);
   assert.match(cloud, /TUNNEL_TOKEN: "\$\{TUNNEL_TOKEN:-\}"/);
@@ -109,8 +110,10 @@ test("BL-002-T05 docs/DEPLOY_TUNNEL.md is the public deploy runbook", async () =
   assert.match(doc, /kidly-data/);
   assert.match(doc, /docker compose down -v/);
   assert.match(doc, /beta-signups\.backup\.jsonl/);
+  assert.match(doc, /umask 077/);
   assert.match(doc, /docker compose stop web/);
-  assert.match(doc, /docker compose run --rm --no-deps --user node web node -e/);
+  assert.match(doc, /TARGET_EMAIL=.*docker compose run --rm --no-deps --user node -e TARGET_EMAIL web node -e/);
+  assert.match(doc, /process\.env\.TARGET_EMAIL/);
   assert.match(doc, /\/data\/beta-signups\.jsonl\.tmp/);
   assert.match(doc, /0600/);
   assert.match(doc, /finally/);
@@ -118,7 +121,8 @@ test("BL-002-T05 docs/DEPLOY_TUNNEL.md is the public deploy runbook", async () =
   assert.match(doc, /malformed/);
   assert.match(doc, /Date\.now\(\) - 365 \* 24 \* 60 \* 60 \* 1000/);
   assert.match(doc, /createdAt/);
-  assert.match(doc, /docker compose up -d web/);
+  assert.match(doc, /docker compose up -d --wait web/);
+  assert.doesNotMatch(doc, /grep -vi/);
   assert.match(doc, /Provided Tunnel token is not valid\./);
   assert.match(doc, /exit `255`/);
 
