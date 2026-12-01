@@ -4,14 +4,14 @@ Last updated: 2026-12-01
 Last merged: BL-002 - Deploy bravepocket.com landing page (PUBLIC_LANDING_ONLY=true) behind Cloudflare Zero Trust Tunnel
 
 ## Active work
-- **Max:** `BL-022` and `BL-002` are merged on `main` (waiting for Max's live deploy and human acceptance check on `bravepocket.com` per `docs/requirements/BL-002.md` section 10 and `docs/DEPLOY_TUNNEL.md`). Next up: `BL-019` (optional parallel story pre-generation).
+- **Max:** `BL-023` (Founder demo login gate for `/app`) requirement drafted and passed 3 fresh-reader question rounds on branch `docs/BL-023-requirement` (`docs/requirements/BL-023.md`, waiting for Checkpoint 1 approval). `BL-022` and `BL-002` are merged on `main` (waiting for Max's live deploy and human acceptance check on `bravepocket.com` per `docs/requirements/BL-002.md` section 10 and `docs/DEPLOY_TUNNEL.md`).
 
 ## Where we are
-`BL-001` (hackathon demo) and `BL-012` (NVIDIA Nemotron Ultra backend adapter) are `implemented`. `BL-022` (self-hosted beta landing page, GDPR `/privacy` & `/imprint`, local beta sign-ups, `/app` route, and `PUBLIC_LANDING_ONLY=true` mode) and `BL-002` (Docker image, Compose stack with `PUBLIC_LANDING_ONLY=true`, persistent `kidly-data:/data`, isolated `cloudflared` `--profile tunnel`, and `docs/DEPLOY_TUNNEL.md` runbook; 75/75 tests pass) are merged on `main`, waiting for Max's live deploy and human acceptance check. `BL-009` (Samy) is merged, waiting for Samy's human check.
+`BL-001` (hackathon demo) and `BL-012` (NVIDIA Nemotron Ultra backend adapter) are `implemented`. `BL-022` (self-hosted beta landing page, GDPR `/privacy` & `/imprint`, local beta sign-ups, `/app` route, and `PUBLIC_LANDING_ONLY=true` mode) and `BL-002` (Docker image, Compose stack with `PUBLIC_LANDING_ONLY=true`, persistent `kidly-data:/data`, isolated `cloudflared` `--profile tunnel`, and `docs/DEPLOY_TUNNEL.md` runbook; 75/75 tests pass) are merged on `main`, waiting for Max's live deploy and human acceptance check. `BL-023` (env-configured founder demo login gate for `/app` per `D-0237`) is in `draft` on `docs/BL-023-requirement` after 3 question rounds (R3: 0 findings), waiting for Checkpoint 1 approval. `BL-009` (Samy) is merged, waiting for Samy's human check.
 
 ## Next step
-1. Run the manual live deploy and human acceptance check for `BL-002` (`docs/requirements/BL-002.md` section 10 and `docs/DEPLOY_TUNNEL.md`) on the host with `TUNNEL_TOKEN` in untracked `.env` (mode `0600`).
-2. Complete Max's live check for `BL-022` on `https://bravepocket.com/` and then proceed to `BL-019` (optional parallel story pre-generation; `BL-016` queued next).
+1. Approve Checkpoint 1 for `BL-023` (`docs/requirements/BL-023.md`), promote `BL-023` to `ready`, and run `/implement BL-023` in a fresh build thread.
+2. Run the manual live deploy and human acceptance check for `BL-002` / `BL-022` (`docs/requirements/BL-002.md` section 10 and `docs/DEPLOY_TUNNEL.md`) on the host with `TUNNEL_TOKEN` in untracked `.env` (mode `0600`).
 3. Samy (`BL-009` check → `BL-013`) and Satwik (`BL-003` / `BL-006`) proceed in parallel tracks below.
 
 ## Team work split (conflict-free)

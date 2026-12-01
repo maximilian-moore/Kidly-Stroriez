@@ -18,6 +18,7 @@ turn belongs in AGENTS.md instead. No secrets or personal data.
 - Query the provider's live `/v1/models` endpoint instead of guessing model IDs; NVIDIA NIM's Nemotron Ultra ID is `nvidia/nemotron-3-ultra-550b-a55b`. (2026-11-20)
 - Never attach `env_file: .env` to a public `web` service when `.env` also holds `TUNNEL_TOKEN`; use explicit Compose `${VAR:-default}` interpolation so tunnel credentials stay isolated in `cloudflared` and app secrets stay isolated in `web`. (2026-12-01)
 - Specify exact HTTP methods (`GET` vs `POST`) in disabled-route `404` checks, and spell out stop -> non-root atomic rewrite (`*.tmp` cleanup) -> backup purge -> restart for file-backed GDPR erasure runbooks. (2026-12-01)
+- When gating routes in `src/app.js`, remember Express 5 matches case variants on explicit routes but leaves percent-encoded paths (like `/%61pp.html`) unmatched (`404`) when `express.static` is omitted, and remember `eval/run.js` loads `.env` before calling `createApp` so internal eval runs need `env: {}`. (2026-12-01)
 
 ## Design
 
