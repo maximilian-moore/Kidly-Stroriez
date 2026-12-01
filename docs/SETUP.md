@@ -65,6 +65,12 @@ Add `--label=before --write-evidence` to save the summary in `docs/evidence/BL-0
 Defaults: plans `medium`, story parts `none`. More reasoning can improve stories but
 delays the first words a child sees.
 
+## Deploy with Docker and Cloudflare Tunnel
+
+The landing page can run in Docker, with an optional Cloudflare Zero Trust Tunnel so
+`https://bravepocket.com` needs no open inbound ports. The runbook covers the stack,
+checks, backups, and GDPR erasure: [Deploy with a tunnel](DEPLOY_TUNNEL.md).
+
 ## Moving between machines
 Never email, message, or paste secrets into a chat window. Get fresh values from the
 sources above on each machine. If a key has ever appeared in a chat transcript or a

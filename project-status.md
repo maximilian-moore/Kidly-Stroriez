@@ -4,13 +4,13 @@ Last updated: 2026-12-01
 Last merged: BL-022 - Self-hosted beta landing page, GDPR legal pages, local sign-ups, /app route, and PUBLIC_LANDING_ONLY mode (PR #1 on fork)
 
 ## Active work
-- **Max:** `BL-022` is merged on `main` (`bdaab17`, waiting for live human check). `BL-002` (Deploy `bravepocket.com` landing page with `PUBLIC_LANDING_ONLY=true` behind Cloudflare Zero Trust Tunnel) is planned on branch `docs/BL-002-requirement` (`docs/requirements/BL-002.md`) and stopped at Checkpoint 1 awaiting plan approval before any implementation or deploy.
+- **Max:** `BL-022` is merged on `main` (`bdaab17`, waiting for live human check). `BL-002` (Deploy `bravepocket.com` landing page with `PUBLIC_LANDING_ONLY=true` behind Cloudflare Zero Trust Tunnel) is in implementation on `feat/BL-002-tunnel-deploy`. Live deploy stays with the operator after review.
 
 ## Where we are
-`BL-001` (hackathon demo) and `BL-012` (NVIDIA Nemotron Ultra backend adapter) are `implemented`. `BL-022` (self-hosted beta landing page, GDPR `/privacy` & `/imprint`, local beta sign-ups, `/app` route, and `PUBLIC_LANDING_ONLY=true` mode) is merged on `main` (69/69 tests pass), waiting for Max's live check. `BL-009` (Samy) is merged, waiting for Samy's human check. `BL-002` requirement (`docs/requirements/BL-002.md`) completed 4 fresh-reader question rounds and is waiting at Checkpoint 1 for Max's approval.
+`BL-001` (hackathon demo) and `BL-012` (NVIDIA Nemotron Ultra backend adapter) are `implemented`. `BL-022` (self-hosted beta landing page, GDPR `/privacy` & `/imprint`, local beta sign-ups, `/app` route, and `PUBLIC_LANDING_ONLY=true` mode) is merged on `main` (69/69 tests pass), waiting for Max's live check. `BL-009` (Samy) is merged, waiting for Samy's human check. `BL-002` (Docker image, Compose stack, tunnel runbook) is in implementation on `feat/BL-002-tunnel-deploy`.
 
 ## Next step
-1. Approve `docs/requirements/BL-002.md` (Checkpoint 1), move `BL-002` to `ready`, and implement `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `.env.example`, `docs/DEPLOY_TUNNEL.md`, `test/deploy-config.test.js`, and ADR-008 in a fresh build session, then deploy `bravepocket.com` with `PUBLIC_LANDING_ONLY=true` and `TUNNEL_TOKEN` on the host.
+1. Review and merge `BL-002` on `feat/BL-002-tunnel-deploy`, then run the human deploy check in `docs/requirements/BL-002.md` (section 10) on the host. Do not put `TUNNEL_TOKEN` in git.
 2. Complete Max's live check for `BL-022` (merged on `main`) and then proceed to `BL-019` (optional parallel story pre-generation; `BL-016` queued next).
 3. Samy (`BL-009` check → `BL-013`) and Satwik (`BL-003` / `BL-006`) proceed in parallel tracks below.
 

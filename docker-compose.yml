@@ -1,0 +1,74 @@
+services:
+  web:
+    build: .
+    image: kidly-storiez-web:local
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DATA_DIR: /data
+      PUBLIC_LANDING_ONLY: "${PUBLIC_LANDING_ONLY:-true}"
+      CONTACT_EMAIL: "${CONTACT_EMAIL:-hello@bravepocket.com}"
+      CONTACT_PHONE: "${CONTACT_PHONE:-+49 15679 572869}"
+      AI_PROVIDER: "${AI_PROVIDER:-}"
+      NVIDIA_API_KEY: "${NVIDIA_API_KEY:-}"
+      NVIDIA_MODEL: "${NVIDIA_MODEL:-}"
+      NVIDIA_BASE_URL: "${NVIDIA_BASE_URL:-}"
+      NVIDIA_PLAN_REASONING: "${NVIDIA_PLAN_REASONING:-}"
+      NVIDIA_STORY_REASONING: "${NVIDIA_STORY_REASONING:-}"
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
+      CLAUDE_MODEL: "${CLAUDE_MODEL:-}"
+      CLAUDE_EFFORT: "${CLAUDE_EFFORT:-}"
+      PLAN_SECRET: "${PLAN_SECRET:-}"
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${HOST_PORT:-3000}:3000"
+    volumes:
+      - kidly-data:/data
+    restart: unless-stopped
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: "${MEM_LIMIT:-512m}"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  cloudflared:
+    profiles:
+      - tunnel
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: "${TUNNEL_TOKEN:-}"
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+volumes:
+  kidly-data: {}
