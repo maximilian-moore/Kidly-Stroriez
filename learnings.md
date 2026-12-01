@@ -23,6 +23,7 @@ turn belongs in AGENTS.md instead. No secrets or personal data.
 ## Design
 
 ## Build
+- Flip a character in the middle of a base64url HMAC when proving a session cookie is rejected; the last character can change without changing the decoded bytes. (2026-12-01)
 - `src/app.js` reads settings when it is imported, so `src/server.js` loads `.env` first
   and imports the app afterwards (dynamic import); keep that order. (2026-11-20)
 - Block `GET /app.html` before `express.static` when the story app must stay hidden;

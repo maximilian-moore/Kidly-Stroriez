@@ -308,12 +308,29 @@ Do not pass `-v`. The named volume keeps `/data/beta-signups.jsonl`.
 The value never goes on a command line and never goes into the `web` container.
 `web` does not use `env_file`.
 
-## 10. Story app later
+## 10. Founder demo login, or keep the story app closed
 
-This milestone keeps `PUBLIC_LANDING_ONLY=true`. `/app` and the story APIs stay
-closed, and `NVIDIA_API_KEY`, `ANTHROPIC_API_KEY`, and `PLAN_SECRET` stay empty.
+`PUBLIC_LANDING_ONLY` defaults to `true`, so `/app`, `/login`, and the story APIs
+return 404. The landing page and beta sign-up stay public.
 
-A later change can set `PUBLIC_LANDING_ONLY=false` and place those values in `.env`.
-Compose passes them only to `web`, never to `cloudflared`. Then run
-`docker compose up -d --build web`. `PLAN_SECRET` keeps plan signatures stable across
-restarts. Do that only when you mean to expose the story prototype.
+To open the founder demo on bravepocket.com, set these in `.env` (mode `0600`)
+and leave the values out of git:
+
+- `PUBLIC_LANDING_ONLY=false`
+- `DEMO_LOGIN_EMAIL` — the founder sign-in email
+- `DEMO_LOGIN_PASSWORD` — the founder sign-in password
+- `DEMO_SESSION_SECRET` — a long random string so the session stays valid across
+  container restarts
+- `NVIDIA_API_KEY` or `ANTHROPIC_API_KEY`, plus `PLAN_SECRET`, only when the demo
+  should generate live stories
+
+Compose passes `DEMO_LOGIN_EMAIL`, `DEMO_LOGIN_PASSWORD`, and `DEMO_SESSION_SECRET`
+only to `web`, never to `cloudflared`. Then run `docker compose up -d --build web`.
+Founders open `/login` or `/app` directly. The landing page does not link to `/app`.
+
+If production is missing either demo credential, the server stays landing-only
+and does not open `/app`.
+
+To close the demo, set `PUBLIC_LANDING_ONLY=true` (or clear both demo credentials)
+and run `docker compose up -d --build web`. `/` and beta sign-up keep working.
+`/app` and `/login` return 404.

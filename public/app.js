@@ -34,10 +34,43 @@
   }
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+  function goToLogin() {
+    window.location.assign("/login");
+  }
+
+  async function signOut() {
+    const button = $("logout-btn");
+    button.disabled = true;
+    try {
+      const res = await fetch("/api/logout", { method: "POST" });
+      if (res.ok) {
+        goToLogin();
+        return;
+      }
+    } catch {
+      // Stay on the story so a failed sign-out can be tried again.
+    }
+    button.disabled = false;
+  }
+
   // ---------- 1. start ----------
   fetch("/api/config")
-    .then((r) => r.json())
-    .then((c) => { state.live = Boolean(c.live); })
+    .then((r) => {
+      if (r.status === 401) {
+        goToLogin();
+        return null;
+      }
+      return r.json();
+    })
+    .then((c) => {
+      if (!c) return;
+      state.live = Boolean(c.live);
+      if (c.demoAuth === true) {
+        const button = $("logout-btn");
+        button.hidden = false;
+        button.addEventListener("click", signOut);
+      }
+    })
     .catch(() => { state.live = false; })
     .finally(setMode);
 
@@ -96,6 +129,10 @@
             changeRequest: changeRequest || undefined,
           }),
         });
+        if (res.status === 401) {
+          goToLogin();
+          return;
+        }
         if (res.ok) plan = await res.json();
         else if (res.status === 503) offline = true;
         else {
@@ -304,6 +341,10 @@
         plan: state.plan, sig: state.plan.sig, approved: true, partIndex: index, history,
       }),
     });
+    if (res.status === 401) {
+      goToLogin();
+      return;
+    }
     if (!res.ok || !res.body) throw new Error("HTTP " + res.status);
     const reader = res.body.getReader();
     const decoder = new TextDecoder();

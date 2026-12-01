@@ -57,7 +57,7 @@ export function renderLandingPage({ landingOnly = false } = {}) {
     : `<a class="btn secondary" href="/app">Try the story prototype</a>`;
   const main = `<main class="landing">
     <header class="landing-header">
-      <a class="brand-link" href="/">🌙 Kidly Storiez</a>
+      <a class="brand-link" href="/">🌙 BravePocket Stories</a>
       ${tryPrototype(landingOnly, "Try prototype")}
     </header>
     <section class="hero">
@@ -99,7 +99,7 @@ export function renderLandingPage({ landingOnly = false } = {}) {
         <input class="hp-field" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
         <label class="check">
           <input name="consentBeta" type="checkbox" required>
-          <span>I agree to receive email updates about the Kidly Storiez beta. I can withdraw my consent at any time by email (see <a href="/privacy">Privacy Policy</a>).</span>
+          <span>I agree to receive email updates about the BravePocket Stories beta. I can withdraw my consent at any time by email (see <a href="/privacy">Privacy Policy</a>).</span>
         </label>
         <label class="check">
           <input name="confirmAdult" type="checkbox" required>
@@ -113,7 +113,7 @@ export function renderLandingPage({ landingOnly = false } = {}) {
   </main>
   ${footer(landingOnly, { wide: true })}`;
   return shell({
-    title: "Kidly Storiez",
+    title: "BravePocket Stories",
     main,
     script: `<script src="/landing.js"></script>`,
   });
@@ -121,7 +121,7 @@ export function renderLandingPage({ landingOnly = false } = {}) {
 
 function legalHeader(landingOnly) {
   return `<header class="legal-header">
-    <a class="brand-link" href="/">🌙 Kidly Storiez</a>
+    <a class="brand-link" href="/">🌙 BravePocket Stories</a>
     <nav class="top-nav">
       <a href="/">Home</a>
       ${tryPrototype(landingOnly, "Try prototype")}
@@ -153,11 +153,12 @@ export function renderPrivacyPage({ contactEmail, contactPhone, landingOnly = fa
     </section>
     <section class="card">
       <h2>Purpose and legal basis</h2>
-      <p>We use this information to contact interested adults about the Kidly Storiez beta. The legal basis is explicit consent under GDPR Art. 6(1)(a).</p>
+      <p>We use this information to contact interested adults about the BravePocket Stories beta. The legal basis is explicit consent under GDPR Art. 6(1)(a).</p>
     </section>
     <section class="card">
       <h2>Cookies, analytics, and fonts</h2>
       <p>We set no tracking, analytics, or advertising cookies. Fonts are self-hosted. The site does not request Google Fonts or any other third-party font service.</p>
+      <p>Public pages (/, /privacy, /imprint, and the beta sign-up) set no cookies. Signing in to the protected /app demo sets one strictly-necessary HttpOnly session cookie (bravepocket_demo_session, SameSite=Lax, 12 hours, Secure over HTTPS) solely to maintain the authenticated demo session. It is used only when logging into /app, under § 25 Abs. 2 Nr. 2 TDDDG and GDPR Art. 6(1)(f).</p>
     </section>
     <section class="card">
       <h2>Interactive story prototype</h2>
@@ -174,7 +175,7 @@ export function renderPrivacyPage({ contactEmail, contactPhone, landingOnly = fa
     </section>
   </main>
   ${footer(landingOnly, { home: true })}`;
-  return shell({ title: "Privacy Policy — Kidly Storiez", main });
+  return shell({ title: "Privacy Policy — BravePocket Stories", main });
 }
 
 export function renderImprintPage({ contactEmail, contactPhone, landingOnly = false } = {}) {
@@ -192,5 +193,36 @@ export function renderImprintPage({ contactEmail, contactPhone, landingOnly = fa
     </section>
   </main>
   ${footer(landingOnly, { home: true })}`;
-  return shell({ title: "Imprint — Kidly Storiez", main });
+  return shell({ title: "Imprint — BravePocket Stories", main });
+}
+
+export function renderLoginPage() {
+  const main = `<main class="legal">
+    <header class="legal-header">
+      <a class="brand-link" href="/">🌙 BravePocket Stories</a>
+      <nav class="top-nav">
+        <a href="/">Home</a>
+      </nav>
+    </header>
+    <section class="card signup-card">
+      <h2>Founder demo sign-in</h2>
+      <p>Sign in with your demo credentials to open the story prototype.</p>
+      <form id="login-form" method="post" action="/api/login">
+        <label class="field">Email
+          <input id="login-email" name="email" type="email" required maxlength="254" autocomplete="username">
+        </label>
+        <label class="field">Password
+          <input id="login-password" name="password" type="password" required maxlength="256" autocomplete="current-password">
+        </label>
+        <button class="btn primary" type="submit">Sign in</button>
+        <p id="login-error" class="form-alert" role="alert" hidden></p>
+      </form>
+    </section>
+  </main>
+  ${footer(true, { home: true })}`;
+  return shell({
+    title: "Sign in — BravePocket Stories",
+    main,
+    script: `<script src="/login.js"></script>`,
+  });
 }

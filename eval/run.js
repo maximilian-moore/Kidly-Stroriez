@@ -485,7 +485,7 @@ export async function main(argv, log = console.log, { fetchImpl } = {}) {
   }
 
   const callsFor = (id) => ledger.calls.filter((c) => c.caseId === id);
-  const app = createApp({ provider, limit: { windowMs: 60_000, max: 100_000 } });
+  const app = createApp({ provider, env: {}, limit: { windowMs: 60_000, max: 100_000 } });
   const server = app.listen(0, "127.0.0.1");
   await new Promise((r) => server.once("listening", r));
   const base = `http://127.0.0.1:${server.address().port}`;
