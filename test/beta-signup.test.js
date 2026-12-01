@@ -177,13 +177,15 @@ test("BL-022-T04 GET /privacy names the controller, hosting, and GDPR basis", as
         "20459 Hamburg",
         "hello@bravepocket.com",
         "+49 15679 572869",
-        "Cloudflare Tunnel",
+        "Cloudflare",
         "Anthropic",
         "NVIDIA",
         "Art. 6(1)(a)",
         "12 months",
         "Beta unsubscribe / deletion",
       ]) assert.ok(html.includes(text), text);
+      assert.ok(!html.includes("Tunnel"), "does not expose tunnel transport detail");
+      assert.ok(!html.includes("self-hosted in"), "does not expose self-hosted topology detail");
       assert.equal(res.headers.get("set-cookie"), null);
     }
   });

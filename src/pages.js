@@ -145,7 +145,7 @@ export function renderPrivacyPage({ contactEmail, contactPhone, landingOnly = fa
     </section>
     <section class="card">
       <h2>Hosting and transport</h2>
-      <p>bravepocket.com is self-hosted in Germany behind Cloudflare Tunnel, which operates as a technical reverse proxy for routing and security. No marketing or analytics trackers are loaded.</p>
+      <p>bravepocket.com is hosted in Germany and uses Cloudflare as a technical reverse proxy for routing and security. No marketing or analytics trackers are loaded.</p>
     </section>
     <section class="card">
       <h2>Beta sign-up form data</h2>
