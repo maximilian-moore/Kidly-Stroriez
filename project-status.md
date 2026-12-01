@@ -1,17 +1,17 @@
 # Project status
 
 Last updated: 2026-12-01
-Last merged: BL-002 - Deploy bravepocket.com landing page (PUBLIC_LANDING_ONLY=true) behind Cloudflare Zero Trust Tunnel
+Last merged: BL-023 - Founder demo login gate for /app & BravePocket Stories brand rename (PR #3)
 
 ## Active work
-- **Max:** `BL-023` (founder demo login gate and BravePocket Stories rename) is implemented on `feat/BL-023-demo-login-gate`. `bash scripts/verify.sh` passed (87 tests, including `BL-023-T01`–`T12`). Waiting for review and the pull request. `BL-022` and `BL-002` are merged on `main` (waiting for Max's live deploy and human acceptance check on `bravepocket.com` per `docs/requirements/BL-002.md` section 10 and `docs/DEPLOY_TUNNEL.md`).
+- **Max:** `BL-023` (founder demo login gate for `/app` & BravePocket Stories user-facing brand rename, `D-0237`, `D-0241`, `D-0242`) passed `bash scripts/verify.sh` (87/87 tests), Round 1 Code + Security reviews (`pass`), and Round 2 review (`pass`), and is merged in PR #3 (`maximilian-moore/Kidly-Stroriez`), waiting for Max's live deploy and human acceptance check on `bravepocket.com` alongside `BL-002` / `BL-022`.
 
 ## Where we are
-`BL-001` (hackathon demo) and `BL-012` (NVIDIA Nemotron Ultra backend adapter) are `implemented`. `BL-022` (self-hosted beta landing page, GDPR `/privacy` & `/imprint`, local beta sign-ups, `/app` route, and `PUBLIC_LANDING_ONLY=true` mode) and `BL-002` (Docker image, Compose stack with `PUBLIC_LANDING_ONLY=true`, persistent `kidly-data:/data`, isolated `cloudflared` `--profile tunnel`, and `docs/DEPLOY_TUNNEL.md` runbook; 75/75 tests pass) are merged on `main`, waiting for Max's live deploy and human acceptance check. `BL-023` (founder demo login gate for `/app` and the BravePocket Stories rename, `D-0237`, `D-0242`) is in `implementation` on `feat/BL-023-demo-login-gate`. `bash scripts/verify.sh` passed. It is not merged, and the human acceptance test in `docs/requirements/BL-023.md` section 10 has not been run. `BL-009` (Samy) is merged, waiting for Samy's human check.
+`BL-001` (hackathon demo) and `BL-012` (NVIDIA Nemotron Ultra backend adapter) are `implemented`. `BL-022` (beta landing page, GDPR `/privacy` & `/imprint`, local beta sign-ups, `/app`), `BL-002` (Docker + Cloudflare Zero Trust Tunnel deploy stack), and `BL-023` (founder demo login gate for `/app`, `bravepocket_demo_session` cookie, fail-closed prod/partial fallback, and `BravePocket Stories` user-facing brand rename; 87/87 tests pass) are merged on `main`, waiting for Max's live deploy and human acceptance checks (`docs/requirements/BL-023.md` section 10 and `docs/DEPLOY_TUNNEL.md`). `BL-009` (Samy) is merged, waiting for Samy's human check.
 
 ## Next step
-1. Review `BL-023` on `feat/BL-023-demo-login-gate`, open the pull request, then run the human acceptance test in `docs/requirements/BL-023.md` section 10.
-2. Run the manual live deploy and human acceptance check for `BL-002` / `BL-022` (`docs/requirements/BL-002.md` section 10 and `docs/DEPLOY_TUNNEL.md`) on the host with `TUNNEL_TOKEN` in untracked `.env` (mode `0600`).
+1. Deploy `main` to the host and run the human acceptance tests for `BL-002` / `BL-022` / `BL-023` (`docs/DEPLOY_TUNNEL.md` and `docs/requirements/BL-023.md` section 10), then mark them `implemented`.
+2. Pick up `BL-019` (optional parallel pre-generation of story choice continuations) once `BL-023` check passes.
 3. Samy (`BL-009` check → `BL-013`) and Satwik (`BL-003` / `BL-006`) proceed in parallel tracks below.
 
 ## Team work split (conflict-free)

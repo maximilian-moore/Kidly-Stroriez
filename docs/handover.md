@@ -1,41 +1,36 @@
 # Session Handover
 
-- **Written at:** 2026-12-01 (branch `docs/BL-023-requirement`, Checkpoint 1 — waiting for Max's approval)
-- **Where we stopped:** Completed `/plan BL-023` (*Founder demo login gate for `/app`*) per `D-0237`: drafted `docs/requirements/BL-023.md`, added `BL-023` (`draft`) to `backlog.md`, ran 3 fresh-reader question rounds on `cursor` / `grok-4.7` (`medium`, `fastMode: false`) — R1: 9 findings (3 critical, 6 minor), R2: 3 findings (2 critical, 1 minor), R3: 0 (`"No remaining questions"`). Passed `scripts/check-requirement.sh --strict docs/requirements/BL-023.md` and `scripts/verify.sh` (75/75 tests). Filed `HQ: approval` inbox item; stopped at Checkpoint 1 without writing implementation code, touching any host, or editing `AGENTS.md`.
-- **Next action:** Once Max approves Checkpoint 1 (`BL-023`), promote `BL-023` to `ready` in `docs/requirements/BL-023.md` and `backlog.md`, then run `/implement BL-023` in a fresh build thread.
+- **Written at:** 2026-12-01 (`feat/BL-023-demo-login-gate`, PR #3 on `maximilian-moore/Kidly-Stroriez`)
+- **Where we stopped:** Completed `/implement BL-023` (*Founder demo login gate for `/app` & BravePocket Stories user-facing brand rename*, `D-0237`, `D-0241`, `D-0242`): implemented `src/demo-auth.js`, updated `src/app.js`, `src/pages.js`, `public/login.js`, `public/app.html`, `public/app.js`, `eval/run.js`, `docker-compose.yml`, `.env.example`, `docs/DEPLOY_TUNNEL.md`, `architecture.md` (Routes + ADR-009), and `test/demo-auth.test.js` (`BL-023-T01`..`T12`). Passed `bash scripts/verify.sh` (87/87 tests), Round 1 Code + Security reviews (`pass`), and Round 2 review (`pass`), and checkpointed PR #3 for squash-merge to `main`.
+- **Next action:** Max runs the human acceptance test for `BL-023` (`docs/requirements/BL-023.md` section 10) alongside the live deploy check for `BL-002` / `BL-022` (`docs/DEPLOY_TUNNEL.md`), then moves them to `implemented` before starting `BL-019`.
 
 ## Read first (in order)
-1. `docs/requirements/BL-023.md` (full, ~200 lines — complete spec, 12 named tests `BL-023-T01`..`BL-023-T12`, human acceptance test)
-2. `project-status.md` (full, ~65 lines)
-3. `backlog.md` (full, ~50 lines)
-4. `architecture.md` (Routes + ADR section)
-5. `learnings.md` — read the `Build`, `Testing`, and `Review` sections before implementing
+1. `project-status.md` (full, ~60 lines)
+2. `backlog.md` (full, ~50 lines)
+3. `docs/requirements/BL-023.md` section 10 (human acceptance test)
+4. `docs/DEPLOY_TUNNEL.md` section 10 (enabling/disabling founder demo login on `bravepocket.com`)
+5. `learnings.md` — read `Planning` / `Build` / `Testing` before starting `BL-019`
 
 ## Decided this session
-- Mode precedence & fail-closed design (`docs/requirements/BL-023.md` section 5): `PUBLIC_LANDING_ONLY=true` always wins (`404`); `landingOnly` boolean option overrides `PUBLIC_LANDING_ONLY`; partial `DEMO_LOGIN_EMAIL`/`DEMO_LOGIN_PASSWORD` config or `NODE_ENV=production` without both demo credentials automatically falls back to `landing-only` (`404`) with a `console.warn`; non-production without demo creds stays `open` for local dev and existing tests.
-- Zero-dependency HMAC-SHA256 stateless `HttpOnly` cookie (`kidly_demo_session`, `SameSite=Lax`, `Path=/`, `Max-Age=43200`, conditional `Secure` via `req.secure` / `X-Forwarded-Proto: https`) with signing key bound to `email`, `password`, and `DEMO_SESSION_SECRET` (`docs/requirements/BL-023.md` section 5).
-- Public landing/legal pages stay zero-cookie and omit `/app` links when the demo gate is active; `/privacy` discloses the strictly-necessary `HttpOnly` session cookie used only when logging into `/app` (`docs/requirements/BL-023.md` sections 4 & 6).
-- `eval/run.js` passes `env: {}` to `createApp` so `npm run eval` keeps running on loopback even when `.env` contains `DEMO_LOGIN_*` (`docs/requirements/BL-023.md` section 5, caught in Question Round 1).
+- Folded the user-facing brand rename (`Kidly Storiez` -> `BravePocket Stories`) across `/`, `/privacy`, `/imprint`, `/login`, `/app`, page titles, and beta consent/privacy text, and named the session cookie `bravepocket_demo_session` (`D-0242`), keeping repo/folder `Kidly-Stroriez`, Docker image/volume names, and `KidlySafety` unchanged.
+- Recorded implementation choices in `docs/blockers.md` (HMAC computed over base64url payload, distinct warning messages for partial/missing prod credentials, `<h2>` heading on login card).
 
 ## Waiting on the user
-- **Checkpoint 1 approval for `BL-023`** (`/Users/max/DevProjects/_hq/inbox/kidly-storiez-20261201-1105-bl023-approval.md`): approve `docs/requirements/BL-023.md` (scope, decisions, human acceptance test) to promote `BL-023` to `ready` and launch the build thread.
-- **Manual live deploy & human acceptance check for `BL-002` / `BL-022`** on `bravepocket.com` (`docs/requirements/BL-002.md` section 10 and `docs/DEPLOY_TUNNEL.md`).
+- **Human acceptance test for `BL-023` (and live deploy for `BL-002` / `BL-022`)** on `bravepocket.com` or local host (`docs/requirements/BL-023.md` section 10 and `docs/DEPLOY_TUNNEL.md` section 10).
 
 ## Watch out
 - This is a **public** repository (`maximilian-moore/Kidly-Stroriez` / upstream `samanvaya/Kidly-Stroriez`): never edit `AGENTS.md` (`D-0230`) and never commit secrets, tokens, `.env`, Tailscale hostnames, or internal server IPs (`D-0228`).
-- In Express 5.3.0, explicit routes match case variants (`/App.html`) while percent-encoded paths (`/%61pp.html`) return `404` when `express.static` is omitted — keep `express.static(publicDir)` unmounted in `demo-gate` mode.
-- In a fresh git worktree, run `npm ci --ignore-scripts` before `bash scripts/verify.sh`.
+- `origin` (`maximilian-moore/Kidly-Stroriez`) is a fork of `upstream` (`samanvaya/Kidly-Stroriez`): always target `maximilian-moore/Kidly-Stroriez` explicitly (`gh pr create --repo maximilian-moore/Kidly-Stroriez`) when opening or inspecting PRs so PRs don't go to `upstream` by mistake.
 
 ## Working agreements
-- Follow `AGENTS.md` and the `max-coding-workflow` skill.
+- Follow `AGENTS.md` and `max-coding-workflow`.
 
 ## Restart prompt
 ```
 Continue Kidly-Stroriez in /Users/max/DevProjects/Kidly-Stroriez.
 Run the session start ritual (/start): sync with GitHub, then read
-docs/handover.md, docs/requirements/BL-023.md, project-status.md and backlog.md.
-Next action: once Checkpoint 1 for BL-023 is approved, set BL-023 to ready
-and run /implement BL-023 on a new feat/BL-023-demo-login-gate branch.
+docs/handover.md, project-status.md and backlog.md, in that order.
+Next action: confirm BL-023 / BL-002 / BL-022 human acceptance checks (or plan BL-019 if checked).
 Before you start: do not touch AGENTS.md or commit any secrets/hostnames.
 Report where we are in three lines and wait for my go.
 ```

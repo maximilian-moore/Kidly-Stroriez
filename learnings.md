@@ -56,6 +56,7 @@ turn belongs in AGENTS.md instead. No secrets or personal data.
 - Pin third-party runtime container images (e.g. `cloudflare/cloudflared:2026.11.2`, not `:latest`), write PII backups outside the repo inside `(umask 077 && ...)` with `*.jsonl` excluded from `.gitignore` and `.dockerignore`, pass untrusted withdrawal emails via `-e TARGET_EMAIL` rather than JS string interpolation, and wait for health (`docker compose up -d --wait web`) before curling `/api/health`. (2026-12-01)
 
 ## Process
+- Specify `--repo <origin-owner/repo>` (or check `pull_request_read` repository) when opening PRs in a fork with an `upstream` remote, so PRs target `origin/main` rather than `upstream/main`. (2026-12-01)
 - The template .gitignore line `evidence/` also hid `docs/evidence/`; it is now
   `/evidence/`. Check `git status` shows every new doc before pushing. (2026-11-20)
 <!-- Lessons about the workflow itself, worth carrying into the next project. -->

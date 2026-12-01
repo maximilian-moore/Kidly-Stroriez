@@ -27,10 +27,10 @@ Requirement IDs (FR/SR/NFR) refer to `docs/REQUIREMENTS.md`.
 | BL-018 | Share library stories via link (add to recipient's library) | FR-54 | Medium | M | idea | BL-004 |
 | BL-019 | Optional parallel pre-generation of all story choice continuations | NFR-01, NFR-08, FR-23, FR-26 | High | M | draft | - |
 | BL-022 | Self-hosted beta-interest landing page (`/`), GDPR `/privacy` & `/imprint`, local beta sign-ups, and `/app` story route | NFR-03, NFR-04, NFR-06 | High | M | implementation (merged, waiting for user check) | - |
-| BL-023 | Founder demo login gate for `/app` & BravePocket Stories brand rename | NFR-03, NFR-04, NFR-06 | High | S | implementation | BL-002, BL-022 |
+| BL-023 | Founder demo login gate for `/app` & BravePocket Stories brand rename | NFR-03, NFR-04, NFR-06 | High | S | implementation (merged, waiting for user check) | BL-002, BL-022 |
 
 ## Next up
-1. BL-023 - founder demo login gate for `/app` & BravePocket Stories brand rename (Max, `implementation` — D-0241, D-0242)
+1. BL-023 - founder demo login gate for `/app` & BravePocket Stories brand rename (Max, `implementation` — PR #3 merged, waiting for user check)
 2. BL-022 - self-hosted beta-interest landing page (`/`), GDPR `/privacy` & `/imprint`, local beta sign-ups, and `/app` story route (Max, `implementation`)
 3. BL-002 - deploy `bravepocket.com` landing page (`PUBLIC_LANDING_ONLY=true`) behind Cloudflare Zero Trust Tunnel (Max, `implementation`)
 4. BL-019 - optional parallel pre-generation of all story choice continuations (Max, `draft`)
